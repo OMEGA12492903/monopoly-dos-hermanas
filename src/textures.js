@@ -37,57 +37,216 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 3) {
   if (current) lines.push(current);
   const shown = lines.slice(0, maxLines);
   const totalH = (shown.length - 1) * lineHeight;
-  shown.forEach((line, i) => {
-    ctx.fillText(line, x, y - totalH / 2 + i * lineHeight);
-  });
+  shown.forEach((line, i) => ctx.fillText(line, x, y - totalH / 2 + i * lineHeight));
+}
+
+// Soft radial AO contact shadow texture for grounded buildings
+export function createContactShadowTexture() {
+  const S = 128;
+  const c = makeCanvas(S, S);
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(S / 2, S / 2, 10, S / 2, S / 2, S * 0.48);
+  g.addColorStop(0, 'rgba(10, 14, 12, 0.85)');
+  g.addColorStop(0.65, 'rgba(10, 14, 12, 0.35)');
+  g.addColorStop(1, 'rgba(10, 14, 12, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  return finalizeTexture(c, 2);
 }
 
 // ---------------------------------------------------------
-// REALISTIC ARCHITECTURAL & SURFACE PBR TEXTURES
+// MASTERPIECE CENTER CITY MAP (MONOPOLY PLUS STYLE!)
 // ---------------------------------------------------------
+export function createCityGroundTexture() {
+  const S = 2048;
+  const c = makeCanvas(S, S);
+  const ctx = c.getContext('2d');
 
+  // Warm sunlit cream-travertine Andalusian city plaza base
+  const baseGrad = ctx.createRadialGradient(S / 2, S / 2, 120, S / 2, S / 2, S * 0.72);
+  baseGrad.addColorStop(0, '#ebe3d0');
+  baseGrad.addColorStop(0.6, '#ddd3be');
+  baseGrad.addColorStop(1, '#cfc3aa');
+  ctx.fillStyle = baseGrad;
+  ctx.fillRect(0, 0, S, S);
+
+  // Fine warm stone paving joints
+  ctx.strokeStyle = 'rgba(100, 86, 65, 0.14)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i <= S; i += 64) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, S); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(S, i); ctx.stroke();
+  }
+
+  // 4 Distinct Lush District Zones (matching our 3D landmarks!)
+  // NW: Parque de la Alquería lush green lawn
+  ctx.save();
+  ctx.fillStyle = '#4e8a38';
+  ctx.beginPath(); ctx.roundRect(48, 48, 690, 690, 42); ctx.fill();
+  ctx.strokeStyle = '#d6c7a7'; ctx.lineWidth = 14; ctx.stroke();
+  // Gravel park paths inside Alquería
+  ctx.strokeStyle = '#e5d8bc'; ctx.lineWidth = 54; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(96, 690); ctx.quadraticCurveTo(390, 410, 690, 120); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(140, 150); ctx.quadraticCurveTo(380, 390, 670, 660); ctx.stroke();
+  ctx.restore();
+
+  // NE: Feria Vistazul + Gran Hipódromo warm albero (Sevillian golden sand!) + emerald turf
+  ctx.save();
+  ctx.fillStyle = '#e8c474'; // authentic Sevillian Feria albero sand!
+  ctx.beginPath(); ctx.roundRect(S - 738, 48, 690, 690, 42); ctx.fill();
+  ctx.strokeStyle = '#c49844'; ctx.lineWidth = 10; ctx.stroke();
+  // Hipódromo emerald grass strip on east-mid side
+  ctx.fillStyle = '#2f7a38';
+  ctx.beginPath(); ctx.roundRect(S - 490, 770, 442, 490, 36); ctx.fill();
+  ctx.restore();
+
+  // SW: IES Gonzalo Nazareno paved school campus courtyard
+  ctx.save();
+  ctx.fillStyle = '#cad2da';
+  ctx.beginPath(); ctx.roundRect(48, S - 738, 690, 690, 42); ctx.fill();
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 10; ctx.stroke();
+  // Painted green/terracotta school sports court inside SW courtyard!
+  ctx.fillStyle = '#2d7052';
+  ctx.fillRect(104, S - 365, 450, 265);
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6;
+  ctx.strokeRect(118, S - 351, 422, 237);
+  ctx.beginPath(); ctx.moveTo(329, S - 351); ctx.lineTo(329, S - 114); ctx.stroke();
+  ctx.beginPath(); ctx.arc(329, S - 232, 44, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#c25921';
+  ctx.fillRect(118, S - 275, 68, 86);
+  ctx.fillRect(472, S - 275, 68, 86);
+  ctx.strokeRect(118, S - 275, 68, 86);
+  ctx.strokeRect(472, S - 275, 68, 86);
+  ctx.restore();
+
+  // SE: Plaza de la Constitución Andalusian patterned mosaic courtyard
+  ctx.save();
+  ctx.fillStyle = '#efe5cf';
+  ctx.beginPath(); ctx.roundRect(S - 738, S - 738, 690, 690, 42); ctx.fill();
+  ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 12; ctx.stroke();
+  ctx.strokeStyle = '#d97706'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.roundRect(S - 718, S - 718, 650, 650, 32); ctx.stroke();
+  ctx.restore();
+
+  // Grand Cruciform Asphalt Boulevards + Central Roundabout!
+  const roadW = 148;
+  ctx.fillStyle = '#333a45';
+  // Horizontal & Vertical avenues connecting into the central roundabout
+  ctx.fillRect(S / 2 - roadW / 2, 240, roadW, S - 480);
+  ctx.fillRect(240, S / 2 - roadW / 2, S - 480, roadW);
+
+  // Roundabout asphalt ring
+  ctx.beginPath();
+  ctx.arc(S / 2, S / 2, 452, 0, Math.PI * 2);
+  ctx.fillStyle = '#333a45';
+  ctx.fill();
+
+  // Crisp sidewalks / curb trim around avenues & roundabout
+  ctx.strokeStyle = '#f3ece0';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.arc(S / 2, S / 2, 458, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Dashed road lane markings on roundabout
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,0.68)';
+  ctx.lineWidth = 6;
+  ctx.setLineDash([28, 24]);
+  ctx.beginPath();
+  ctx.arc(S / 2, S / 2, 396, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Zebra crosswalks on the 4 avenues
+  ctx.fillStyle = 'rgba(255,255,255,0.82)';
+  const drawZebra = (x, y, horiz) => {
+    for (let i = -3; i <= 3; i++) {
+      if (horiz) ctx.fillRect(x + i * 19 - 5, y - 22, 10, 44);
+      else ctx.fillRect(x - 22, y + i * 19 - 5, 44, 10);
+    }
+  };
+  drawZebra(S / 2, S / 2 - 492, true);
+  drawZebra(S / 2, S / 2 + 492, true);
+  drawZebra(S / 2 - 492, S / 2, false);
+  drawZebra(S / 2 + 492, S / 2, false);
+
+  // Center Velvet Dice Arena inside Roundabout
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(S / 2, S / 2, 332, 0, Math.PI * 2);
+  const arenaGrad = ctx.createRadialGradient(S / 2, S / 2, 30, S / 2, S / 2, 332);
+  arenaGrad.addColorStop(0, '#1e5b3f');
+  arenaGrad.addColorStop(0.75, '#133d2a');
+  arenaGrad.addColorStop(1, '#0b2619');
+  ctx.fillStyle = arenaGrad;
+  ctx.fill();
+  ctx.lineWidth = 14;
+  ctx.strokeStyle = '#d97706';
+  ctx.stroke();
+  // Subtle compass emblem inside velvet arena
+  ctx.strokeStyle = 'rgba(251, 191, 36, 0.22)';
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(S / 2, S / 2, 278, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = 'rgba(254, 243, 199, 0.28)';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '900 44px system-ui, sans-serif';
+  ctx.fillText('DOS HERMANAS', S / 2, S / 2 - 196);
+  ctx.font = '800 24px system-ui, sans-serif';
+  ctx.fillText('EDICIÓN NAZARENA 3D', S / 2, S / 2 + 206);
+  ctx.restore();
+
+  // Outer Azulejo Trim around the entire city diorama
+  ctx.strokeStyle = '#1e3a8a';
+  ctx.lineWidth = 16;
+  ctx.strokeRect(12, 12, S - 24, S - 24);
+  ctx.strokeStyle = '#d97706';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(28, 28, S - 56, S - 56);
+
+  return finalizeTexture(c, 8);
+}
+
+// ---------------------------------------------------------
+// REALISTIC ARCHITECTURAL TEXTURES (Roofs, Stucco, Brick, Glass, Signs)
+// ---------------------------------------------------------
 export function createTerracottaRoofTexture(repX = 3, repY = 2) {
   const S = 256;
   const c = makeCanvas(S, S);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#9c3d22';
+  ctx.fillStyle = '#9c3e23';
   ctx.fillRect(0, 0, S, S);
-
-  const rows = 8;
-  const cols = 8;
-  const rh = S / rows;
-  const cw = S / cols;
+  const rows = 8, cols = 8;
+  const rh = S / rows, cw = S / cols;
   for (let r = 0; r < rows; r++) {
     for (let col = 0; col < cols; col++) {
       const x = col * cw + (r % 2 ? cw * 0.5 : 0);
       const y = r * rh;
+      const t = ((r * 7 + col * 13) % 21) - 10;
       const g = ctx.createLinearGradient(x, y, x + cw, y);
-      const tint = ((r * 7 + col * 13) % 19) - 9;
-      g.addColorStop(0, `rgb(${145 + tint}, ${56 + tint * 0.4}, ${32 + tint * 0.3})`);
-      g.addColorStop(0.5, `rgb(${205 + tint}, ${92 + tint * 0.4}, ${56 + tint * 0.3})`);
-      g.addColorStop(1, `rgb(${128 + tint}, ${45 + tint * 0.3}, ${25 + tint * 0.2})`);
+      g.addColorStop(0, `rgb(${148 + t}, ${58 + t * 0.4}, ${33 + t * 0.3})`);
+      g.addColorStop(0.5, `rgb(${214 + t}, ${98 + t * 0.4}, ${58 + t * 0.3})`);
+      g.addColorStop(1, `rgb(${132 + t}, ${47 + t * 0.3}, ${26 + t * 0.2})`);
       ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.roundRect(x % S, y + 1, cw - 1, rh - 2, 4);
-      ctx.fill();
-      // Shadow lip under each tile row
-      ctx.fillStyle = 'rgba(40, 12, 5, 0.38)';
+      ctx.beginPath(); ctx.roundRect(x % S, y + 1, cw - 1, rh - 2, 4); ctx.fill();
+      ctx.fillStyle = 'rgba(38, 12, 5, 0.36)';
       ctx.fillRect(0, y + rh - 3, S, 3);
     }
   }
   return finalizeTexture(c, 4, repX, repY);
 }
 
-export function createStuccoTexture(baseHex = '#f5efe2', repX = 2, repY = 2) {
+export function createStuccoTexture(baseHex = '#f7f1e3', repX = 2, repY = 2) {
   const S = 256;
   const c = makeCanvas(S, S);
   const ctx = c.getContext('2d');
   ctx.fillStyle = baseHex;
   ctx.fillRect(0, 0, S, S);
-  for (let i = 0; i < 1800; i++) {
-    const a = Math.random() * 0.055;
-    ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(90,70,45,${a})`;
-    ctx.fillRect(Math.random() * S, Math.random() * S, 2 + Math.random() * 3, 2 + Math.random() * 3);
+  for (let i = 0; i < 1600; i++) {
+    const a = Math.random() * 0.05;
+    ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(92,70,45,${a})`;
+    ctx.fillRect(Math.random() * S, Math.random() * S, 3, 3);
   }
   return finalizeTexture(c, 4, repX, repY);
 }
@@ -96,64 +255,34 @@ export function createBrickTexture(repX = 3, repY = 2) {
   const S = 256;
   const c = makeCanvas(S, S);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#d6c7b2'; // mortar
+  ctx.fillStyle = '#ddd0bc';
   ctx.fillRect(0, 0, S, S);
-  const rows = 10, cols = 5;
-  const rh = S / rows, cw = S / cols;
+  const rows = 10, cols = 5, rh = S / rows, cw = S / cols;
   for (let r = 0; r < rows; r++) {
     for (let col = -1; col <= cols; col++) {
       const x = col * cw + (r % 2 ? cw * 0.5 : 0);
       const y = r * rh;
       const v = ((r * 17 + col * 29) % 24) - 12;
-      ctx.fillStyle = `rgb(${172 + v}, ${84 + v * 0.5}, ${54 + v * 0.4})`;
+      ctx.fillStyle = `rgb(${178 + v}, ${88 + v * 0.5}, ${58 + v * 0.4})`;
       ctx.fillRect(x + 2, y + 2, cw - 4, rh - 4);
     }
   }
   return finalizeTexture(c, 4, repX, repY);
 }
 
-export function createCobbleTexture(repX = 8, repY = 8) {
+export function createGlassBuildingTexture() {
   const S = 256;
   const c = makeCanvas(S, S);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#475569';
-  ctx.fillRect(0, 0, S, S);
-  const rows = 8, cols = 8;
-  const rh = S / rows, cw = S / cols;
-  for (let r = 0; r < rows; r++) {
-    for (let col = 0; col < cols; col++) {
-      const x = col * cw + (r % 2 ? cw * 0.45 : 0);
-      const y = r * rh;
-      const s = 148 + ((r * 11 + col * 19) % 36);
-      ctx.fillStyle = `rgb(${s}, ${s - 6}, ${s - 14})`;
-      ctx.beginPath();
-      ctx.roundRect((x % S) + 2, y + 2, cw - 4, rh - 4, 4);
-      ctx.fill();
-    }
-  }
-  return finalizeTexture(c, 8, repX, repY);
-}
-
-export function createGlassBuildingTexture(isNightTint = false) {
-  const S = 256;
-  const c = makeCanvas(S, S);
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#cbd5e1';
+  ctx.fillStyle = '#dce4ee';
   ctx.fillRect(0, 0, S, S);
   for (let r = 0; r < 6; r++) {
     for (let col = 0; col < 4; col++) {
-      const x = 10 + col * 60;
-      const y = 10 + r * 41;
-      const lit = (r * 3 + col * 5) % 3 !== 0;
+      const x = 10 + col * 60, y = 10 + r * 41;
       const g = ctx.createLinearGradient(x, y, x, y + 30);
-      if (lit && isNightTint) {
-        g.addColorStop(0, '#fef08a');
-        g.addColorStop(1, '#f59e0b');
-      } else {
-        g.addColorStop(0, '#0f2942');
-        g.addColorStop(0.45, '#38bdf8');
-        g.addColorStop(1, '#0c4a6e');
-      }
+      g.addColorStop(0, '#0f2942');
+      g.addColorStop(0.5, '#38bdf8');
+      g.addColorStop(1, '#0c4a6e');
       ctx.fillStyle = g;
       ctx.fillRect(x, y, 48, 30);
       ctx.strokeStyle = '#334155';
@@ -164,73 +293,15 @@ export function createGlassBuildingTexture(isNightTint = false) {
   return finalizeTexture(c, 4);
 }
 
-export function createBasketballCourtTexture() {
-  const c = makeCanvas(512, 320);
-  const ctx = c.getContext('2d');
-  // Classic Spanish IES green/blue patio court
-  ctx.fillStyle = '#2d6a4f';
-  ctx.fillRect(0, 0, 512, 320);
-  ctx.fillStyle = '#40916c';
-  ctx.fillRect(22, 22, 468, 276);
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(22, 22, 468, 276);
-  // Center line & circle
-  ctx.beginPath();
-  ctx.moveTo(256, 22); ctx.lineTo(256, 298);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(256, 160, 44, 0, Math.PI * 2);
-  ctx.stroke();
-  // Keys
-  ctx.fillStyle = '#b45309';
-  ctx.fillRect(22, 108, 76, 104);
-  ctx.fillRect(414, 108, 76, 104);
-  ctx.strokeRect(22, 108, 76, 104);
-  ctx.strokeRect(414, 108, 76, 104);
-  ctx.beginPath();
-  ctx.arc(98, 160, 52, -Math.PI / 2, Math.PI / 2);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(414, 160, 52, Math.PI / 2, -Math.PI / 2);
-  ctx.stroke();
-  return finalizeTexture(c, 4);
-}
-
-export function createAsphaltRoadTexture() {
-  const c = makeCanvas(256, 256);
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#272c35';
-  ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 1600; i++) {
-    const v = 32 + Math.floor(Math.random() * 28);
-    ctx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
-    ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
-  }
-  // Crisp dashed white lane divider
-  ctx.fillStyle = 'rgba(241, 245, 249, 0.72)';
-  ctx.fillRect(122, 18, 12, 76);
-  ctx.fillRect(122, 148, 12, 76);
-  return finalizeTexture(c, 8, 1, 14);
-}
-
 export function createWoodTexture() {
   const c = makeCanvas(512, 512);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#472815';
+  ctx.fillStyle = '#4a2b17';
   ctx.fillRect(0, 0, 512, 512);
   for (let y = 0; y < 512; y += 2) {
-    const shade = Math.sin(y * 0.065) * 16 + Math.sin(y * 0.22) * 5 + (Math.random() - 0.5) * 8;
-    ctx.fillStyle = `rgb(${82 + shade}, ${48 + shade * 0.55}, ${26 + shade * 0.3})`;
+    const shade = Math.sin(y * 0.06) * 16 + Math.sin(y * 0.2) * 5 + (Math.random() - 0.5) * 7;
+    ctx.fillStyle = `rgb(${86 + shade}, ${50 + shade * 0.55}, ${27 + shade * 0.3})`;
     ctx.fillRect(0, y, 512, 2);
-  }
-  // Subtle wood knots
-  ctx.strokeStyle = 'rgba(32,16,6,0.28)';
-  ctx.lineWidth = 3;
-  for (let i = 0; i < 5; i++) {
-    ctx.beginPath();
-    ctx.ellipse(80 + i * 95, 90 + (i * 113) % 340, 26, 9, 0.1, 0, Math.PI * 2);
-    ctx.stroke();
   }
   return finalizeTexture(c, 4, 3, 3);
 }
@@ -243,18 +314,13 @@ export function createSignTexture(text, bg, fg, border = '#ffffff', sub = '') {
   g.addColorStop(1, '#090d16');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 160);
-
   ctx.strokeStyle = border;
   ctx.lineWidth = 10;
   ctx.strokeRect(8, 8, 496, 144);
-  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(18, 18, 476, 124);
-
   ctx.fillStyle = fg;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = sub ? '900 48px system-ui, sans-serif' : '900 54px system-ui, sans-serif';
+  ctx.font = sub ? '900 46px system-ui, sans-serif' : '900 54px system-ui, sans-serif';
   ctx.fillText(text, 256, sub ? 66 : 84, 456);
   if (sub) {
     ctx.fillStyle = border;
@@ -269,39 +335,32 @@ export function createSkyTexture(isNight) {
   const ctx = c.getContext('2d');
   const g = ctx.createLinearGradient(0, 0, 0, 512);
   if (isNight) {
-    g.addColorStop(0, '#040714');
-    g.addColorStop(0.52, '#0c1534');
-    g.addColorStop(0.82, '#1a234e');
-    g.addColorStop(1, '#1e1b3a');
+    g.addColorStop(0, '#040818');
+    g.addColorStop(0.5, '#0d183b');
+    g.addColorStop(0.84, '#1b2654');
+    g.addColorStop(1, '#1a1738');
   } else {
-    // Warm Andalusian golden-blue afternoon sky
-    g.addColorStop(0, '#1d6fb8');
-    g.addColorStop(0.45, '#68b5e8');
-    g.addColorStop(0.78, '#cde7f7');
-    g.addColorStop(0.94, '#fde6be');
-    g.addColorStop(1, '#f8cfa0');
+    g.addColorStop(0, '#1e6eb8');
+    g.addColorStop(0.45, '#6bb7e8');
+    g.addColorStop(0.76, '#d1e8f7');
+    g.addColorStop(0.93, '#fde7c2');
+    g.addColorStop(1, '#f7ce9c');
   }
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 512);
-
   if (isNight) {
-    for (let i = 0; i < 420; i++) {
-      const x = Math.random() * 512;
-      const y = Math.random() * 340;
+    for (let i = 0; i < 450; i++) {
       const r = Math.random() < 0.12 ? 1.8 : 0.9;
       ctx.fillStyle = `rgba(255,255,255,${0.4 + Math.random() * 0.6})`;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(Math.random() * 512, Math.random() * 340, r, 0, Math.PI * 2); ctx.fill();
     }
   }
   return finalizeTexture(c, 2);
 }
 
 // ---------------------------------------------------------
-// BOARD TILE & CENTER PLAZA TEXTURES
+// PREMIUM BEVELED MONOPOLY TILE TEXTURES
 // ---------------------------------------------------------
-
 export function createTileTexture(tile) {
   const isCorner = tile.id % 10 === 0;
   const W = isCorner ? 384 : 256;
@@ -311,8 +370,8 @@ export function createTileTexture(tile) {
 
   if (tile.type === 'station') {
     const grad = ctx.createLinearGradient(0, 0, W, H);
-    grad.addColorStop(0, '#131026');
-    grad.addColorStop(1, '#291c4e');
+    grad.addColorStop(0, '#131029');
+    grad.addColorStop(1, '#2b1c54');
     ctx.fillStyle = grad;
   } else if (tile.type === 'festivity') {
     const grad = ctx.createLinearGradient(0, 0, 0, H);
@@ -325,7 +384,7 @@ export function createTileTexture(tile) {
     grad.addColorStop(1, '#bbf7d0');
     ctx.fillStyle = grad;
   } else if (tile.type === 'jail') {
-    ctx.fillStyle = '#e5e7eb';
+    ctx.fillStyle = '#ebedf0';
   } else if (tile.type === 'parking') {
     const grad = ctx.createLinearGradient(0, 0, W, H);
     grad.addColorStop(0, '#ecfccb');
@@ -338,18 +397,19 @@ export function createTileTexture(tile) {
     ctx.fillStyle = grad;
   } else {
     const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, '#f6f8f1');
-    grad.addColorStop(1, '#e8efe2');
+    grad.addColorStop(0, '#faf8f2');
+    grad.addColorStop(1, '#ede8dc');
     ctx.fillStyle = grad;
   }
   ctx.fillRect(0, 0, W, H);
 
-  ctx.fillStyle = 'rgba(0,0,0,0.025)';
-  for (let i = 0; i < 160; i++) ctx.fillRect(Math.random() * W, Math.random() * H, 2, 2);
-
-  ctx.strokeStyle = '#1b2b21';
+  // Subtle marble border inset
+  ctx.strokeStyle = '#1e2c23';
   ctx.lineWidth = 8;
   ctx.strokeRect(4, 4, W - 8, H - 8);
+  ctx.strokeStyle = 'rgba(217, 119, 6, 0.28)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(12, 12, W - 24, H - 24);
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -358,18 +418,17 @@ export function createTileTexture(tile) {
     const grp = GROUP_COLORS[tile.group];
     ctx.fillStyle = grp.bg;
     ctx.fillRect(8, 8, W - 16, 86);
-    ctx.strokeStyle = '#1b2b21';
+    ctx.strokeStyle = '#1e2c23';
     ctx.lineWidth = 6;
     ctx.beginPath(); ctx.moveTo(8, 94); ctx.lineTo(W - 8, 94); ctx.stroke();
-
-    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
     ctx.fillRect(8, 8, W - 16, 26);
 
     ctx.fillStyle = '#122017';
     ctx.font = '800 30px system-ui, -apple-system, sans-serif';
     wrapText(ctx, tile.name.toUpperCase(), W / 2, 198, W - 28, 34, 3);
 
-    ctx.strokeStyle = 'rgba(27,43,33,0.2)';
+    ctx.strokeStyle = 'rgba(27,43,33,0.18)';
     ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(42, 290); ctx.lineTo(W - 42, 290); ctx.stroke();
 
@@ -381,18 +440,14 @@ export function createTileTexture(tile) {
     ctx.strokeStyle = accent;
     ctx.lineWidth = 8;
     ctx.strokeRect(14, 14, W - 28, H - 28);
-
     ctx.fillStyle = accent;
     ctx.font = '800 20px system-ui, sans-serif';
     ctx.fillText(tile.sub.toUpperCase(), W / 2, 54);
-
     ctx.font = '68px serif';
     ctx.fillText(tile.icon, W / 2, 142);
-
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 34px system-ui, sans-serif';
     wrapText(ctx, tile.name, W / 2, 240, W - 32, 38, 2);
-
     ctx.fillStyle = '#fde047';
     ctx.font = '900 38px system-ui, sans-serif';
     ctx.fillText(`${tile.price}€`, W / 2, 332);
@@ -401,11 +456,11 @@ export function createTileTexture(tile) {
     ctx.fillRect(W * 0.26, 8, W * 0.74 - 8, H * 0.72);
     ctx.fillStyle = '#c2410c';
     for (let x = W * 0.30; x < W - 16; x += 26) ctx.fillRect(x, 8, 7, H * 0.72);
-    ctx.strokeStyle = '#1b2b21';
+    ctx.strokeStyle = '#1e2c23';
     ctx.lineWidth = 7;
     ctx.strokeRect(W * 0.26, 8, W * 0.74 - 8, H * 0.72);
 
-    ctx.fillStyle = 'rgba(255,247,237,0.95)';
+    ctx.fillStyle = 'rgba(255,247,237,0.96)';
     ctx.fillRect(W * 0.31, H * 0.20, W * 0.62, 128);
     ctx.strokeStyle = '#9a3412';
     ctx.lineWidth = 5;
@@ -418,7 +473,6 @@ export function createTileTexture(tile) {
     ctx.fillStyle = '#b91c1c';
     ctx.font = '800 20px system-ui, sans-serif';
     ctx.fillText('CÁRCEL / JEFATURA', W * 0.62, H * 0.47);
-
     ctx.fillStyle = '#334155';
     ctx.font = '900 24px system-ui, sans-serif';
     ctx.fillText('SOLO DE VISITA', W * 0.54, H * 0.87);
@@ -466,100 +520,6 @@ export function createTileTexture(tile) {
     ctx.font = '900 30px system-ui, sans-serif';
     ctx.fillText(footer, W / 2, 330);
   }
-
-  return finalizeTexture(c, 8);
-}
-
-export function createCenterBoardTexture() {
-  const S = 1024;
-  const c = makeCanvas(S, S);
-  const ctx = c.getContext('2d');
-
-  // Andalusian marble-and-sage stone courtyard
-  const grad = ctx.createRadialGradient(S / 2, S / 2, 60, S / 2, S / 2, S * 0.72);
-  grad.addColorStop(0, '#f2f7ec');
-  grad.addColorStop(0.65, '#dcebd4');
-  grad.addColorStop(1, '#c3d9b9');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, S, S);
-
-  // Ornamental Sevillian azulejo outer border
-  ctx.strokeStyle = '#1e3a8a';
-  ctx.lineWidth = 14;
-  ctx.strokeRect(24, 24, S - 48, S - 48);
-  ctx.strokeStyle = '#d97706';
-  ctx.lineWidth = 5;
-  ctx.strokeRect(42, 42, S - 84, S - 84);
-
-  // Diagonal Andalusian plaza stone pavers
-  ctx.strokeStyle = 'rgba(45, 79, 57, 0.13)';
-  ctx.lineWidth = 2;
-  for (let i = 60; i < S - 60; i += 44) {
-    ctx.beginPath(); ctx.moveTo(i, 60); ctx.lineTo(i, S - 60); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(60, i); ctx.lineTo(S - 60, i); ctx.stroke();
-  }
-
-  // Velvet Dice Arena Circle
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(S / 2, S / 2 + 24, 212, 0, Math.PI * 2);
-  const arenaGrad = ctx.createRadialGradient(S / 2, S / 2 + 24, 20, S / 2, S / 2 + 24, 212);
-  arenaGrad.addColorStop(0, '#1e523a');
-  arenaGrad.addColorStop(1, '#0f2d1f');
-  ctx.fillStyle = arenaGrad;
-  ctx.fill();
-  ctx.lineWidth = 10;
-  ctx.strokeStyle = '#d97706';
-  ctx.stroke();
-  ctx.restore();
-
-  // Dos Hermanas Banner
-  ctx.save();
-  ctx.translate(S / 2, 188);
-  ctx.fillStyle = '#7f1d1d';
-  ctx.fillRect(-314, -56, 628, 112);
-  ctx.fillStyle = '#dc2626';
-  ctx.fillRect(-306, -48, 612, 96);
-  ctx.strokeStyle = '#fef3c7';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(-298, -40, 596, 80);
-
-  ctx.fillStyle = '#fffbeb';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = '900 58px system-ui, -apple-system, sans-serif';
-  ctx.fillText('DOS HERMANAS', 0, 2);
-  ctx.restore();
-
-  ctx.fillStyle = '#1b3826';
-  ctx.textAlign = 'center';
-  ctx.font = '800 24px system-ui, sans-serif';
-  ctx.fillText('MONOPOLY 3D · EDICIÓN NAZARENA', S / 2, 274);
-
-  ctx.fillStyle = '#334e3c';
-  ctx.font = '700 19px system-ui, sans-serif';
-  ctx.fillText('PRIVÉ · LA B3 · CLUB KRISTAL  |  IES GONZALO NAZARENO', S / 2, S - 78);
-
-  const drawDeckOutline = (cx, cy, rot, label, color) => {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(rot);
-    ctx.fillStyle = 'rgba(255,255,255,0.68)';
-    ctx.fillRect(-92, -56, 184, 112);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 5;
-    ctx.setLineDash([12, 8]);
-    ctx.strokeRect(-92, -56, 184, 112);
-    ctx.setLineDash([]);
-    ctx.fillStyle = color;
-    ctx.font = '900 21px system-ui, sans-serif';
-    ctx.fillText(label, 0, 0);
-    ctx.restore();
-  };
-
-  drawDeckOutline(186, S - 208, -0.42, 'CAJA NAZARENA', '#b45309');
-  drawDeckOutline(S - 186, S - 208, 0.42, 'SUERTE', '#15803d');
-
   return finalizeTexture(c, 8);
 }
 
@@ -567,17 +527,11 @@ export function createDieFaceTexture(num) {
   const S = 256;
   const c = makeCanvas(S, S);
   const ctx = c.getContext('2d');
-
-  const grad = ctx.createRadialGradient(S * 0.36, S * 0.34, 16, S / 2, S / 2, S * 0.72);
+  const grad = ctx.createRadialGradient(S * 0.35, S * 0.32, 16, S / 2, S / 2, S * 0.72);
   grad.addColorStop(0, '#ffffff');
-  grad.addColorStop(1, '#e6e0d0');
+  grad.addColorStop(1, '#eae3d3');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, S, S);
-
-  ctx.strokeStyle = '#cfc6b0';
-  ctx.lineWidth = 14;
-  ctx.strokeRect(7, 7, S - 14, S - 14);
-
   const coords = {
     1: [[0.5, 0.5]],
     2: [[0.28, 0.28], [0.72, 0.72]],
@@ -586,17 +540,9 @@ export function createDieFaceTexture(num) {
     5: [[0.28, 0.28], [0.72, 0.28], [0.5, 0.5], [0.28, 0.72], [0.72, 0.72]],
     6: [[0.28, 0.24], [0.72, 0.24], [0.28, 0.5], [0.72, 0.5], [0.28, 0.76], [0.72, 0.76]]
   };
-
   for (const [nx, ny] of coords[num]) {
-    // Recessed pip shadow
-    ctx.beginPath();
-    ctx.arc(nx * S + 2, ny * S + 3, 25, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0,0,0,0.18)';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(nx * S, ny * S, 24, 0, Math.PI * 2);
-    ctx.fillStyle = num === 1 ? '#b91c1c' : '#111827';
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(nx * S + 2, ny * S + 3, 24, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(nx * S, ny * S, 23, 0, Math.PI * 2); ctx.fillStyle = num === 1 ? '#b91c1c' : '#111827'; ctx.fill();
   }
   return finalizeTexture(c, 4);
 }

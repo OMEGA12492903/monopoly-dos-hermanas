@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { TILES, TOKEN_CATALOG } from './data.js';
 import {
   createTileTexture,
-  createCenterBoardTexture,
+  createCityGroundTexture,
   createWoodTexture,
   createDieFaceTexture,
-  createSkyTexture,
-  createAsphaltRoadTexture,
-  createCobbleTexture
+  createSkyTexture
 } from './textures.js';
-import { buildAllLandmarks } from './landmarks.js';
+import { buildCentralCity } from './city3d.js';
 
 const TILE_W = 1.1;
 const CORNER_S = 1.65;
@@ -18,14 +18,14 @@ const TILE_D = 1.65;
 const BOARD_SIZE = 2 * CORNER_S + 9 * TILE_W; // 13.2
 const HALF = BOARD_SIZE / 2; // 6.6
 const RING_COORD = HALF - CORNER_S / 2; // 5.775
-const BOARD_TOP_Y = 0.16;
+const BOARD_TOP_Y = 0.22;
 
 export class Monopoly3DScene {
   constructor(container, onTileClick) {
     this.container = container;
     this.onTileClick = onTileClick;
     this.isNight = false;
-    this.cameraMode = 'auto';
+    this.cameraMode = 'overview';
     this.userInteracting = false;
     this.lastUserDragTime = 0;
 
@@ -41,15 +41,15 @@ export class Monopoly3DScene {
     this.hopAnims = [];
     this.diceAnim = null;
 
-    this.camGoalPos = new THREE.Vector3(0, 15.8, 14.8);
-    this.camGoalTarget = new THREE.Vector3(0, 0.25, 0.35);
+    this.camGoalPos = new THREE.Vector3(0, 14.8, 13.0);
+    this.camGoalTarget = new THREE.Vector3(0, 0.3, 0.1);
 
     this.initRenderer();
     this.initLightsAndEnvironment();
     this.buildBoard();
-    buildAllLandmarks(
+    buildCentralCity(
       this.scene,
-      (id) => this.getTileTransform(id),
+      BOARD_TOP_Y,
       this.nightEmissives,
       this.animatedCallbacks
     );
@@ -63,12 +63,12 @@ export class Monopoly3DScene {
 
   initRenderer() {
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(0xd8e8f5, 0.0085);
+    this.scene.fog = new THREE.FogExp2(0xd8e8f5, 0.0055);
 
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
-    this.camera = new THREE.PerspectiveCamera(42, w / h, 0.2, 160);
-    this.camera.position.set(0, 16.2, 15.2);
+    this.camera = new THREE.PerspectiveCamera(40, w / h, 0.2, 160);
+    this.camera.position.set(0, 15.2, 13.4);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -76,17 +76,23 @@ export class Monopoly3DScene {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.1;
+    this.renderer.toneMappingExposure = 1.04;
     this.container.appendChild(this.renderer.domElement);
+
+    // Real IBL Reflections (gold, brass, chrome, crystal, water, glass!) with crisp native MSAA
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.58;
+    pmrem.dispose();
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.07;
-    this.controls.minDistance = 4.0;
-    this.controls.maxDistance = 31;
+    this.controls.minDistance = 3.6;
+    this.controls.maxDistance = 28;
     this.controls.maxPolarAngle = Math.PI * 0.45;
     this.controls.minPolarAngle = 0.14;
-    this.controls.target.set(0, 0.2, 0.3);
+    this.controls.target.set(0, 0.3, 0.1);
 
     this.controls.addEventListener('start', () => {
       this.userInteracting = true;
@@ -107,84 +113,81 @@ export class Monopoly3DScene {
   }
 
   initLightsAndEnvironment() {
-    // Procedural Sky Dome (Day sunset blue -> Starry Night)
     this.daySkyTex = createSkyTexture(false);
     this.nightSkyTex = createSkyTexture(true);
     this.skyMat = new THREE.MeshBasicMaterial({ map: this.daySkyTex, side: THREE.BackSide, fog: false });
-    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(75, 24, 16), this.skyMat);
+    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(78, 24, 16), this.skyMat);
     this.scene.add(this.skyDome);
 
-    // Moon (visible in Night mode)
     this.moonMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(2.4, 16, 16),
+      new THREE.SphereGeometry(2.5, 16, 16),
       new THREE.MeshBasicMaterial({ color: 0xfef9c3, fog: false })
     );
     this.moonMesh.position.set(-28, 30, -34);
     this.moonMesh.visible = false;
     this.scene.add(this.moonMesh);
 
-    // Fluffy Drifting 3D Clouds
+    // Drifting Soft 3D Clouds
     this.clouds = [];
-    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, transparent: true, opacity: 0.85 });
+    this.cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, transparent: true, opacity: 0.85 });
     for (let i = 0; i < 8; i++) {
       const cg = new THREE.Group();
-      const s = 0.8 + (i % 3) * 0.35;
-      cg.add(new THREE.Mesh(new THREE.SphereGeometry(1.1 * s, 10, 8), cloudMat));
-      cg.add(new THREE.Mesh(new THREE.SphereGeometry(0.85 * s, 10, 8), cloudMat).translateX(1.0 * s).translateY(-0.15));
-      cg.add(new THREE.Mesh(new THREE.SphereGeometry(0.8 * s, 10, 8), cloudMat).translateX(-0.95 * s).translateY(-0.18));
-      cg.scale.set(1.25, 0.55, 0.9);
+      const s = 0.85 + (i % 3) * 0.3;
+      cg.add(new THREE.Mesh(new THREE.SphereGeometry(1.1 * s, 10, 8), this.cloudMat));
+      cg.add(new THREE.Mesh(new THREE.SphereGeometry(0.85 * s, 10, 8), this.cloudMat).translateX(1.0 * s).translateY(-0.14));
+      cg.add(new THREE.Mesh(new THREE.SphereGeometry(0.8 * s, 10, 8), this.cloudMat).translateX(-0.92 * s).translateY(-0.16));
+      cg.scale.set(1.25, 0.52, 0.9);
       const ang = (i / 8) * Math.PI * 2;
-      const dist = 20 + (i % 3) * 7;
+      const dist = 22 + (i % 3) * 6;
       cg.position.set(Math.cos(ang) * dist, 15 + (i % 3) * 3, Math.sin(ang) * dist);
       this.scene.add(cg);
-      this.clouds.push({ mesh: cg, speed: 0.015 + (i % 3) * 0.006, ang, dist });
+      this.clouds.push({ mesh: cg, speed: 0.012 + (i % 3) * 0.005, ang, dist });
     }
-    this.cloudMat = cloudMat;
 
-    // Warm Andalusian Sun & Hemisphere Bounce Lighting
-    this.hemiLight = new THREE.HemisphereLight(0xf0f8ff, 0x856d51, 0.95);
+    this.hemiLight = new THREE.HemisphereLight(0xf5faff, 0x8b7153, 0.82);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xfff1d6, 2.0);
-    this.sunLight.position.set(14, 24, 12);
+    this.sunLight = new THREE.DirectionalLight(0xfff1d6, 2.05);
+    this.sunLight.position.set(12, 22, 11);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(2048, 2048);
+    this.sunLight.shadow.mapSize.set(1024, 1024);
     this.sunLight.shadow.camera.near = 2;
-    this.sunLight.shadow.camera.far = 58;
-    const d = 15.5;
+    this.sunLight.shadow.camera.far = 48;
+    const d = 8.5;
     this.sunLight.shadow.camera.left = -d;
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
     this.sunLight.shadow.camera.bottom = -d;
-    this.sunLight.shadow.bias = -0.00045;
+    this.sunLight.shadow.bias = -0.0004;
     this.scene.add(this.sunLight);
 
-    this.fillLight = new THREE.DirectionalLight(0x93c5fd, 0.45);
-    this.fillLight.position.set(-15, 11, -12);
+    this.fillLight = new THREE.DirectionalLight(0x93c5fd, 0.42);
+    this.fillLight.position.set(-14, 10, -10);
     this.scene.add(this.fillLight);
 
-    // Rich Night Illumination (Privé, La B3, Club Kristal, Gonzalo Nazareno, Feria, Plaza)
+    // Rich Interior City Night Lights (Privé, La B3, Club Kristal, Gonzalo Nazareno, Feria, Plaza)
     this.nightLights = [];
-    const addNightLight = (color, x, y, z, dist = 8.0) => {
+    const addNL = (color, x, y, z, dist = 6.5) => {
       const l = new THREE.PointLight(color, 0, dist, 1.5);
       l.position.set(x, y, z);
       this.scene.add(l);
       this.nightLights.push(l);
     };
-    addNightLight(0xf59e0b, 0, 2.5, 7.6);      // Privé gold glow
-    addNightLight(0x22d3ee, -7.6, 2.5, 0);     // La B3 cyan glow
-    addNightLight(0xa855f7, 0, 2.5, -7.6);     // Club Kristal violet glow
-    addNightLight(0xfbbf24, 0, 3.0, 0, 11.5);  // Central courtyard warm glow
-    addNightLight(0xfb923c, -7.5, 2.4, 7.5);   // IES Gonzalo Nazareno glow
-    addNightLight(0xfef08a, -1.5, 2.4, -7.5);  // Feria Noria warm glow
-    addNightLight(0x38bdf8, 7.5, 2.2, 5.0);    // Condequinto & Entrenúcleos glow
+    addNL(0xf59e0b, 0, 1.8, 3.8);       // Privé gold glow
+    addNL(0x22d3ee, -3.8, 1.8, 0);      // La B3 cyan glow
+    addNL(0xa855f7, 0, 1.8, -3.8);      // Club Kristal violet glow
+    addNL(0xfbbf24, 0, 2.4, 0, 9.0);    // Central Roundabout Plaza
+    addNL(0xfb923c, -3.2, 1.8, 2.6);    // IES Gonzalo Nazareno
+    addNL(0xfef08a, 3.2, 2.0, -3.2);    // Feria Noria
+    addNL(0x38bdf8, -3.0, 1.6, -3.0);   // Parque de la Alquería
 
-    // Surrounding Andalusian Olive-Grove Countryside Horizon Skirt
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0x3b5932, roughness: 0.96 });
-    const ground = new THREE.Mesh(new THREE.CylinderGeometry(58, 58, 0.5, 48), groundMat);
-    ground.position.y = -0.62;
-    ground.receiveShadow = true;
-    this.scene.add(ground);
+    // Clean warm sunlit wooden studio table beneath the beveled board
+    const tableGeo = new THREE.CylinderGeometry(34, 34, 0.6, 48);
+    const tableMat = new THREE.MeshStandardMaterial({ color: 0x2c1d13, roughness: 0.72, metalness: 0.08 });
+    const table = new THREE.Mesh(tableGeo, tableMat);
+    table.position.y = -0.62;
+    table.receiveShadow = true;
+    this.scene.add(table);
   }
 
   getTileTransform(tileId) {
@@ -209,76 +212,60 @@ export class Monopoly3DScene {
   }
 
   buildBoard() {
-    const woodTex = createWoodTexture();
-    const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.55, metalness: 0.08 });
-    const cobbleMat = new THREE.MeshStandardMaterial({ map: createCobbleTexture(12, 12), roughness: 0.88 });
-    const roadMat = new THREE.MeshStandardMaterial({ map: createAsphaltRoadTexture(), roughness: 0.88 });
+    const woodMat = new THREE.MeshStandardMaterial({ map: createWoodTexture(), roughness: 0.42, metalness: 0.12 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.88, roughness: 0.22 });
 
-    // Grand Outer Wood Frame + Cobblestone City Promenade Platform
-    const tableBase = new THREE.Mesh(new THREE.BoxGeometry(BOARD_SIZE + 8.6, 0.36, BOARD_SIZE + 8.6), woodMat);
-    tableBase.position.y = -0.22;
-    tableBase.receiveShadow = true;
-    tableBase.castShadow = true;
-    this.scene.add(tableBase);
-
-    const cityPromenade = new THREE.Mesh(new THREE.BoxGeometry(BOARD_SIZE + 5.2, 0.06, BOARD_SIZE + 5.2), cobbleMat);
-    cityPromenade.position.y = -0.01;
-    cityPromenade.receiveShadow = true;
-    this.scene.add(cityPromenade);
-
-    // Asphalt Ring Road Boulevard encircling the 3D city (ringR = 9.45)
-    const roadR = 9.45;
-    const roadLen = roadR * 2 + 1.1;
-    const addRoadStrip = (w, d, x, z, rotY = 0) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), roadMat);
-      m.rotation.order = 'YXZ';
-      m.rotation.x = -Math.PI / 2;
-      m.rotation.y = rotY;
-      m.position.set(x, 0.015, z);
-      m.receiveShadow = true;
-      this.scene.add(m);
-    };
-    addRoadStrip(1.15, roadLen, roadR, 0, 0);
-    addRoadStrip(1.15, roadLen, -roadR, 0, 0);
-    addRoadStrip(1.15, roadLen, 0, roadR, Math.PI / 2);
-    addRoadStrip(1.15, roadLen, 0, -roadR, Math.PI / 2);
-
-    // Raised Inner Board Plinth
-    const boardPlinth = new THREE.Mesh(
-      new THREE.BoxGeometry(BOARD_SIZE + 0.32, 0.18, BOARD_SIZE + 0.32),
-      new THREE.MeshStandardMaterial({ color: 0x1a2820, roughness: 0.45, metalness: 0.18 })
+    // Luxurious Smoothly Beveled Mahogany Monopoly Board Frame (Zero Outer Clutter!)
+    const outerFrame = new THREE.Mesh(
+      new RoundedBoxGeometry(BOARD_SIZE + 1.15, 0.54, BOARD_SIZE + 1.15, 4, 0.14),
+      woodMat
     );
-    boardPlinth.position.y = 0.06;
-    boardPlinth.receiveShadow = true;
-    boardPlinth.castShadow = true;
-    this.scene.add(boardPlinth);
+    outerFrame.position.y = -0.07;
+    outerFrame.castShadow = true;
+    outerFrame.receiveShadow = true;
+    this.scene.add(outerFrame);
 
-    // Center Andalusian Plaza Surface
+    // Brushed Brass Inlay Molding around Board Perimeter
+    const brassRim = new THREE.Mesh(
+      new RoundedBoxGeometry(BOARD_SIZE + 0.34, 0.24, BOARD_SIZE + 0.34, 3, 0.05),
+      brassMat
+    );
+    brassRim.position.y = 0.09;
+    brassRim.receiveShadow = true;
+    this.scene.add(brassRim);
+
+    // Dark Slate Tile Bed
+    const slateBed = new THREE.Mesh(
+      new THREE.BoxGeometry(BOARD_SIZE + 0.08, 0.16, BOARD_SIZE + 0.08),
+      new THREE.MeshStandardMaterial({ color: 0x16221b, roughness: 0.5 })
+    );
+    slateBed.position.y = 0.138;
+    slateBed.receiveShadow = true;
+    this.scene.add(slateBed);
+
+    // Center Living City Diorama Ground Plane (2048x2048 custom Dos Hermanas plaza/avenues/parks!)
     const centerS = 9 * TILE_W;
     const centerMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(centerS, centerS),
-      new THREE.MeshStandardMaterial({ map: createCenterBoardTexture(), roughness: 0.62 })
+      new THREE.MeshStandardMaterial({ map: createCityGroundTexture(), roughness: 0.72, metalness: 0.04 })
     );
     centerMesh.rotation.x = -Math.PI / 2;
     centerMesh.position.y = BOARD_TOP_Y;
     centerMesh.receiveShadow = true;
     this.scene.add(centerMesh);
 
-    // Brass Dice Arena Ring
-    const arenaRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.05, 0.065, 12, 48),
-      new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.82, roughness: 0.24 })
-    );
+    // Sculpted Brass Ring Framing the Central Velvet Dice Arena
+    const arenaRing = new THREE.Mesh(new THREE.TorusGeometry(1.58, 0.055, 14, 56), brassMat);
     arenaRing.rotation.x = Math.PI / 2;
-    arenaRing.position.set(0, BOARD_TOP_Y + 0.035, 0.24);
+    arenaRing.position.set(0, BOARD_TOP_Y + 0.03, 0);
     arenaRing.castShadow = true;
     this.scene.add(arenaRing);
 
-    // 40 High-Res Tiles
+    // 40 Premium High-Res Beveled Tiles
     TILES.forEach((tile) => {
       const tr = this.getTileTransform(tile.id);
       const tex = createTileTexture(tile);
-      const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.56, metalness: 0.04 });
+      const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.48, metalness: 0.06 });
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(tr.w - 0.015, tr.d - 0.015), mat);
       mesh.rotation.order = 'YXZ';
       mesh.rotation.x = -Math.PI / 2;
@@ -291,10 +278,10 @@ export class Monopoly3DScene {
 
       if (tile.type === 'property' || tile.type === 'station' || tile.type === 'utility') {
         const bar = new THREE.Mesh(
-          new THREE.BoxGeometry(tr.w * 0.78, 0.07, 0.14),
-          new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.25 })
+          new RoundedBoxGeometry(tr.w * 0.76, 0.075, 0.14, 2, 0.025),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, metalness: 0.35 })
         );
-        bar.position.set(tr.x + tr.outX * (tr.d * 0.45), BOARD_TOP_Y + 0.04, tr.z + tr.outZ * (tr.d * 0.45));
+        bar.position.set(tr.x + tr.outX * (tr.d * 0.46), BOARD_TOP_Y + 0.04, tr.z + tr.outZ * (tr.d * 0.46));
         bar.rotation.y = tr.rotY;
         bar.visible = false;
         bar.castShadow = true;
@@ -323,17 +310,18 @@ export class Monopoly3DScene {
   }
 
   buildDice() {
+    // 6 face materials mapped cleanly to a BoxGeometry (crisp ivory dice with subtle brass-edge polish!)
     const faceOrder = [3, 4, 1, 6, 2, 5];
     const mats = faceOrder.map(n => new THREE.MeshStandardMaterial({
-      map: createDieFaceTexture(n), roughness: 0.22, metalness: 0.06
+      map: createDieFaceTexture(n), roughness: 0.18, metalness: 0.08
     }));
-    const geo = new THREE.BoxGeometry(0.64, 0.64, 0.64);
+    const geo = new THREE.BoxGeometry(0.58, 0.58, 0.58);
     this.diceMeshes = [0, 1].map((idx) => {
       const m = new THREE.Mesh(geo, mats);
       m.rotation.order = 'YXZ';
       m.castShadow = true;
       m.receiveShadow = true;
-      m.position.set(idx === 0 ? -0.6 : 0.6, BOARD_TOP_Y + 0.32, 0.24);
+      m.position.set(idx === 0 ? -0.52 : 0.52, BOARD_TOP_Y + 0.29, 0);
       this.scene.add(m);
       return m;
     });
@@ -359,24 +347,24 @@ export class Monopoly3DScene {
 
   rollDice3D(d1, d2, onComplete) {
     if (this.cameraMode === 'auto') {
-      this.setAutoCameraGoal(new THREE.Vector3(0, 9.6, 8.6), new THREE.Vector3(0, 0.3, 0.24));
+      this.setAutoCameraGoal(new THREE.Vector3(0, 8.6, 7.6), new THREE.Vector3(0, 0.3, 0));
     }
     const targets = [
-      { pos: new THREE.Vector3(-0.62, BOARD_TOP_Y + 0.32, 0.32), num: d1, yaw: (Math.random() - 0.5) * 0.9 },
-      { pos: new THREE.Vector3(0.62, BOARD_TOP_Y + 0.32, 0.16), num: d2, yaw: (Math.random() - 0.5) * 0.9 }
+      { pos: new THREE.Vector3(-0.52, BOARD_TOP_Y + 0.29, 0.12), num: d1, yaw: (Math.random() - 0.5) * 0.9 },
+      { pos: new THREE.Vector3(0.52, BOARD_TOP_Y + 0.29, -0.1), num: d2, yaw: (Math.random() - 0.5) * 0.9 }
     ];
-    const starts = [new THREE.Vector3(-2.6, 4.0, 2.2), new THREE.Vector3(2.6, 4.2, 2.0)];
+    const starts = [new THREE.Vector3(-1.8, 3.6, 1.5), new THREE.Vector3(1.8, 3.8, 1.4)];
     const startRots = [
       new THREE.Vector3(Math.random() * 6, Math.random() * 6, Math.random() * 6),
       new THREE.Vector3(Math.random() * 6, Math.random() * 6, Math.random() * 6)
     ];
-    this.diceAnim = { elapsed: 0, duration: 0.92, starts, targets, startRots, onComplete };
+    this.diceAnim = { elapsed: 0, duration: 0.9, starts, targets, startRots, onComplete };
   }
 
   buildActiveHalo() {
     this.activeHalo = new THREE.Mesh(
       new THREE.RingGeometry(0.28, 0.42, 24),
-      new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.88 })
+      new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
     );
     this.activeHalo.rotation.x = -Math.PI / 2;
     this.activeHalo.position.y = BOARD_TOP_Y + 0.025;
@@ -387,37 +375,27 @@ export class Monopoly3DScene {
   createTokenMesh(tokenIdx, colorHex) {
     const def = TOKEN_CATALOG[tokenIdx] || TOKEN_CATALOG[0];
     const g = new THREE.Group();
-    const baseMat = new THREE.MeshStandardMaterial({ color: colorHex, metalness: 0.5, roughness: 0.22 });
-    const brassMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.88, roughness: 0.18 });
+    const baseMat = new THREE.MeshStandardMaterial({ color: colorHex, metalness: 0.55, roughness: 0.2 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.92, roughness: 0.14 });
 
     const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.09, 20), baseMat);
-    ped.position.y = 0.045;
-    ped.castShadow = true;
-    g.add(ped);
+    ped.position.y = 0.045; ped.castShadow = true; g.add(ped);
 
     if (def.id === 'olive') {
       const olive = new THREE.Mesh(new THREE.SphereGeometry(0.18, 18, 14),
-        new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.18, metalness: 0.12 }));
-      olive.scale.set(0.88, 1.25, 0.88);
-      olive.position.y = 0.29;
-      olive.castShadow = true;
-      g.add(olive);
-      const pimento = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10),
-        new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3 }));
-      pimento.position.set(0, 0.48, 0.05);
-      g.add(pimento);
+        new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.16, metalness: 0.15 }));
+      olive.scale.set(0.88, 1.25, 0.88); olive.position.y = 0.29; olive.castShadow = true; g.add(olive);
+      g.add(new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.28 })).translateY(0.48).translateZ(0.05));
     } else if (def.id === 'disco') {
       const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.96, roughness: 0.06, emissive: 0x7c3aed, emissiveIntensity: 0.3 }));
-      ball.position.y = 0.31;
-      ball.castShadow = true;
-      ball.userData.spin = true;
-      g.add(ball);
+        new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1.0, roughness: 0.04, emissive: 0x7c3aed, emissiveIntensity: 0.35 }));
+      ball.position.y = 0.31; ball.castShadow = true; ball.userData.spin = true; g.add(ball);
     } else if (def.id === 'car') {
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.44), baseMat);
+      const body = new THREE.Mesh(new RoundedBoxGeometry(0.24, 0.12, 0.44, 3, 0.03), baseMat);
       body.position.y = 0.16; body.castShadow = true; g.add(body);
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 0.22),
-        new THREE.MeshStandardMaterial({ color: 0xbae6fd, metalness: 0.65, roughness: 0.12 }));
+      const cabin = new THREE.Mesh(new RoundedBoxGeometry(0.2, 0.1, 0.22, 2, 0.025),
+        new THREE.MeshStandardMaterial({ color: 0xbae6fd, metalness: 0.75, roughness: 0.1 }));
       cabin.position.set(0, 0.25, -0.02); g.add(cabin);
       const wMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 });
       [[-0.12, 0.14], [0.12, 0.14], [-0.12, -0.14], [0.12, -0.14]].forEach(([wx, wz]) => {
@@ -425,22 +403,22 @@ export class Monopoly3DScene {
         w.rotation.z = Math.PI / 2; w.position.set(wx, 0.11, wz); g.add(w);
       });
     } else if (def.id === 'crown') {
-      const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 0.16, 8), brassMat);
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 0.16, 12), brassMat);
       ring.position.y = 0.19; ring.castShadow = true; g.add(ring);
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2;
-        g.add(new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 5), brassMat).translateX(Math.cos(a) * 0.13).translateY(0.34).translateZ(Math.sin(a) * 0.13));
+        g.add(new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 6), brassMat).translateX(Math.cos(a) * 0.13).translateY(0.34).translateZ(Math.sin(a) * 0.13));
       }
-      g.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.07), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.45 })).translateY(0.29));
+      g.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.07), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.5 })).translateY(0.29));
     } else if (def.id === 'guitar') {
-      const wood = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.42 });
-      const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.07, 14), wood);
+      const wood = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.4 });
+      const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.07, 16), wood);
       b1.rotation.x = Math.PI / 2; b1.position.y = 0.21; b1.castShadow = true; g.add(b1);
       g.add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.32, 0.04), new THREE.MeshStandardMaterial({ color: 0x451a03 })).translateY(0.42));
     } else {
-      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.16), baseMat);
+      const pack = new THREE.Mesh(new RoundedBoxGeometry(0.24, 0.3, 0.16, 3, 0.04), baseMat);
       pack.position.y = 0.24; pack.castShadow = true; g.add(pack);
-      g.add(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.06), brassMat).translateY(0.19).translateZ(0.1));
+      g.add(new THREE.Mesh(new RoundedBoxGeometry(0.18, 0.12, 0.06, 2, 0.02), brassMat).translateY(0.19).translateZ(0.1));
     }
     return g;
   }
@@ -522,17 +500,15 @@ export class Monopoly3DScene {
     const start = mesh.position.clone();
     const end = this.getSlotPosition(toTileId, inJail, slotIndex);
     if (this.cameraMode === 'auto') this.focusCameraOnTile(toTileId);
-    this.hopAnims.push({ playerId, mesh, start, end, elapsed: 0, duration: 0.21, peak: inJail ? 1.9 : 0.72, onDone });
+    this.hopAnims.push({ playerId, mesh, start, end, elapsed: 0, duration: 0.21, peak: inJail ? 1.85 : 0.72, onDone });
   }
 
   focusCameraOnTile(tileId) {
     const tr = this.getTileTransform(tileId);
-    const target = new THREE.Vector3(tr.x * 0.72, 0.4, tr.z * 0.72);
+    const target = new THREE.Vector3(tr.x * 0.52, 0.45, tr.z * 0.52);
     const len = Math.hypot(tr.x, tr.z) || 1;
-    const nx = tr.x / len;
-    const nz = tr.z / len;
     this.setAutoCameraGoal(
-      new THREE.Vector3(tr.x * 0.45 + nx * 9.6, 9.8, tr.z * 0.45 + nz * 9.6),
+      new THREE.Vector3(tr.x * 0.35 + (tr.x / len) * 9.2, 8.8, tr.z * 0.35 + (tr.z / len) * 9.2),
       target
     );
   }
@@ -546,14 +522,10 @@ export class Monopoly3DScene {
     this.cameraMode = mode;
     this.lastUserDragTime = 0;
     if (mode === 'overview') {
-      this.setAutoCameraGoal(new THREE.Vector3(0, 18.2, 13.0), new THREE.Vector3(0, 0.15, 0.2));
+      this.setAutoCameraGoal(new THREE.Vector3(0, 14.8, 13.0), new THREE.Vector3(0, 0.3, 0.1));
     } else if (mode === 'street') {
-      const tr = this.getTileTransform(activeTileId);
-      const len = Math.hypot(tr.x, tr.z) || 1;
-      this.setAutoCameraGoal(
-        new THREE.Vector3(tr.x + (tr.x / len) * 5.8, 4.2, tr.z + (tr.z / len) * 5.8),
-        new THREE.Vector3(tr.x * 0.88, 0.75, tr.z * 0.88)
-      );
+      // Dramatic low street-level glide looking across the central 3D city of Dos Hermanas!
+      this.setAutoCameraGoal(new THREE.Vector3(-4.8, 4.4, 8.8), new THREE.Vector3(0.4, 0.9, -0.6));
     } else {
       this.focusCameraOnTile(activeTileId);
     }
@@ -564,24 +536,25 @@ export class Monopoly3DScene {
     this.skyMat.map = night ? this.nightSkyTex : this.daySkyTex;
     this.skyMat.needsUpdate = true;
     this.moonMesh.visible = night;
-    this.cloudMat.opacity = night ? 0.18 : 0.85;
+    this.cloudMat.opacity = night ? 0.15 : 0.85;
+    this.scene.environmentIntensity = night ? 0.25 : 0.58;
 
     if (night) {
-      this.scene.fog = new THREE.FogExp2(0x0b1024, 0.013);
+      this.scene.fog = new THREE.FogExp2(0x0b1024, 0.011);
       this.hemiLight.color.setHex(0x3b4d8c);
       this.hemiLight.groundColor.setHex(0x111827);
-      this.hemiLight.intensity = 0.58;
+      this.hemiLight.intensity = 0.55;
       this.sunLight.color.setHex(0x93c5fd);
-      this.sunLight.intensity = 0.58;
-      this.nightLights.forEach(l => l.intensity = 2.8);
+      this.sunLight.intensity = 0.55;
+      this.nightLights.forEach(l => l.intensity = 2.6);
       this.nightEmissives.forEach(e => e.mat.emissiveIntensity = e.night);
     } else {
-      this.scene.fog = new THREE.FogExp2(0xd8e8f5, 0.0085);
-      this.hemiLight.color.setHex(0xf0f8ff);
-      this.hemiLight.groundColor.setHex(0x856d51);
-      this.hemiLight.intensity = 0.95;
+      this.scene.fog = new THREE.FogExp2(0xd8e8f5, 0.0065);
+      this.hemiLight.color.setHex(0xf5faff);
+      this.hemiLight.groundColor.setHex(0x8b7153);
+      this.hemiLight.intensity = 0.82;
       this.sunLight.color.setHex(0xfff1d6);
-      this.sunLight.intensity = 2.0;
+      this.sunLight.intensity = 2.05;
       this.nightLights.forEach(l => l.intensity = 0);
       this.nightEmissives.forEach(e => e.mat.emissiveIntensity = e.day);
     }
@@ -636,42 +609,33 @@ export class Monopoly3DScene {
     });
   }
 
-  // Detailed Andalusian 3D House (stucco walls, emerald gable roof, chimney, door & glowing window)
   createHouseMesh() {
     const g = new THREE.Group();
     const walls = new THREE.Mesh(
-      new THREE.BoxGeometry(0.18, 0.17, 0.18),
-      new THREE.MeshStandardMaterial({ color: 0xfef9ef, roughness: 0.72 })
+      new RoundedBoxGeometry(0.18, 0.17, 0.18, 2, 0.015),
+      new THREE.MeshStandardMaterial({ color: 0xfef9ef, roughness: 0.68 })
     );
     walls.position.y = 0.085; walls.castShadow = true; g.add(walls);
-
-    const roof = new THREE.Mesh(
-      new THREE.ConeGeometry(0.16, 0.12, 4),
-      new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.55 })
-    );
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.12, 4),
+      new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.48 }));
     roof.rotation.y = Math.PI / 4; roof.position.y = 0.23; roof.castShadow = true; g.add(roof);
-
-    // Chimney + front door + warm glowing window
     g.add(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, 0.04), new THREE.MeshStandardMaterial({ color: 0xb94a2c })).translateX(0.05).translateY(0.26).translateZ(-0.03));
     g.add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.02), new THREE.MeshStandardMaterial({ color: 0x78350f })).translateX(-0.035).translateY(0.045).translateZ(0.09));
     g.add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.02), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.9 })).translateX(0.045).translateY(0.1).translateZ(0.09));
     return g;
   }
 
-  // Detailed 3D Andalusian Grand Hotel (3 floors, lit windows, entrance canopy & golden crown)
   createHotelMesh() {
     const g = new THREE.Group();
     const body = new THREE.Mesh(
-      new THREE.BoxGeometry(0.46, 0.44, 0.26),
-      new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.42 })
+      new RoundedBoxGeometry(0.46, 0.44, 0.26, 2, 0.02),
+      new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.38 })
     );
     body.position.y = 0.22; body.castShadow = true; g.add(body);
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.82, roughness: 0.22 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.88, roughness: 0.18 });
     const winMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 1.0 });
-
-    g.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.3), goldMat).translateY(0.46));
-    g.add(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 0.1), goldMat).translateY(0.12).translateZ(0.15));
-    // Rows of glowing hotel windows
+    g.add(new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.06, 0.3, 2, 0.015), goldMat).translateY(0.46));
+    g.add(new THREE.Mesh(new RoundedBoxGeometry(0.18, 0.05, 0.1, 2, 0.01), goldMat).translateY(0.12).translateZ(0.15));
     for (let r = 0; r < 2; r++) {
       for (let c = -1; c <= 1; c++) {
         g.add(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 0.02), winMat).translateX(c * 0.13).translateY(0.24 + r * 0.12).translateZ(0.135));
@@ -736,7 +700,6 @@ export class Monopoly3DScene {
 
     for (const cb of this.animatedCallbacks) cb(t, this.isNight);
 
-    // Drift 3D Clouds
     this.clouds.forEach((c) => {
       const a = c.ang + t * c.speed;
       c.mesh.position.x = Math.cos(a) * c.dist;
@@ -757,10 +720,10 @@ export class Monopoly3DScene {
       const u = Math.min(1, a.elapsed / a.duration);
       const easeOut = 1 - Math.pow(1 - u, 3);
       const bounce = u < 0.55
-        ? Math.sin((u / 0.55) * Math.PI) * 2.8
+        ? Math.sin((u / 0.55) * Math.PI) * 2.6
         : u < 0.82
-        ? Math.sin(((u - 0.55) / 0.27) * Math.PI) * 0.9
-        : Math.sin(((u - 0.82) / 0.18) * Math.PI) * 0.25;
+        ? Math.sin(((u - 0.55) / 0.27) * Math.PI) * 0.85
+        : Math.sin(((u - 0.82) / 0.18) * Math.PI) * 0.22;
 
       [0, 1].forEach((i) => {
         const m = this.diceMeshes[i];
