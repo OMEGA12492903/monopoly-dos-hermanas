@@ -591,7 +591,7 @@ export class Monopoly3DScene {
     this.cameraMode = mode;
     this.lastUserDragTime = 0;
     if (mode === 'overview') {
-      this.setAutoCameraGoal(new THREE.Vector3(0, 14.8, 13.0), new THREE.Vector3(0, 0.3, 0.1));
+      this.setAutoCameraGoal(new THREE.Vector3(0, 16.2, 14.8), new THREE.Vector3(0, 0.25, 1.55));
     } else if (mode === 'street') {
       // Dramatic low street-level glide looking across the central 3D city of Dos Hermanas!
       this.setAutoCameraGoal(new THREE.Vector3(-4.8, 4.4, 8.8), new THREE.Vector3(0.4, 0.9, -0.6));

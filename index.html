@@ -9,16 +9,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=9" />
+  <link rel="stylesheet" href="./styles.css?v=10" />
 </head>
 <body>
 
   <!-- RAZOR-SHARP NATIVE HD PARALLAX BACKDROP -->
   <div id="bg-stage">
-    <img id="bg-img-day" class="bg-layer active" src="./assets/bg_day.jpg?v=9" alt="" />
-    <img id="bg-img-sunset" class="bg-layer" src="./assets/bg_sunset.jpg?v=9" alt="" />
-    <img id="bg-img-night" class="bg-layer" src="./assets/bg_night.jpg?v=9" alt="" />
-    <img id="bg-img-galaxy" class="bg-layer" src="./assets/bg_galaxy.jpg?v=9" alt="" />
+    <img id="bg-img-day" class="bg-layer active" src="./assets/bg_day.jpg?v=10" alt="" />
+    <img id="bg-img-sunset" class="bg-layer" src="./assets/bg_sunset.jpg?v=10" alt="" />
+    <img id="bg-img-night" class="bg-layer" src="./assets/bg_night.jpg?v=10" alt="" />
+    <img id="bg-img-galaxy" class="bg-layer" src="./assets/bg_galaxy.jpg?v=10" alt="" />
     <div id="bg-vignette"></div>
   </div>
 
@@ -61,19 +61,19 @@
         </button>
         <div id="theme-popover" class="mp-popover hidden">
           <button id="th-day" onclick="window.app.setTheme('day')" class="mp-pop-item active">
-            <img class="mp-pop-thumb" src="./assets/bg_day.jpg?v=9" alt="" />
+            <img class="mp-pop-thumb" src="./assets/bg_day.jpg?v=10" alt="" />
             <span>Tarde Andaluza</span>
           </button>
           <button id="th-sunset" onclick="window.app.setTheme('sunset')" class="mp-pop-item">
-            <img class="mp-pop-thumb" src="./assets/bg_sunset.jpg?v=9" alt="" />
+            <img class="mp-pop-thumb" src="./assets/bg_sunset.jpg?v=10" alt="" />
             <span>Atardecer Dorado</span>
           </button>
           <button id="th-night" onclick="window.app.setTheme('night')" class="mp-pop-item">
-            <img class="mp-pop-thumb" src="./assets/bg_night.jpg?v=9" alt="" />
+            <img class="mp-pop-thumb" src="./assets/bg_night.jpg?v=10" alt="" />
             <span>Noche Estrellada</span>
           </button>
           <button id="th-galaxy" onclick="window.app.setTheme('galaxy')" class="mp-pop-item">
-            <img class="mp-pop-thumb" src="./assets/bg_galaxy.jpg?v=9" alt="" />
+            <img class="mp-pop-thumb" src="./assets/bg_galaxy.jpg?v=10" alt="" />
             <span>Galaxia</span>
           </button>
         </div>
@@ -103,9 +103,6 @@
       <div id="hud-pot" class="mp-pot-pill hidden"></div>
     </div>
   </div>
-
-  <!-- MONOPOLY PLUS PLAYER PLATES RAIL (LEFT SIDE ON DESKTOP) -->
-  <aside id="players-list-desktop" class="mp-players-rail" aria-label="Jugadores"></aside>
 
   <!-- COLLAPSIBLE MATCH HISTORY DRAWER (RIGHT, CLOSED BY DEFAULT) -->
   <aside id="history-drawer" class="mp-history-drawer hidden" aria-label="Historial">
@@ -150,7 +147,7 @@
     </div>
   </div>
 
-  <!-- BOTTOM CONSOLE ACTION DOCK -->
+  <!-- BOTTOM MONOPOLY PLUS PLAYER CARDS + GREEN CONSOLE BAR -->
   <footer class="mp-bottom-dock">
     <!-- IES Gonzalo Nazareno Contextual Bar -->
     <div id="jail-bar" class="mp-context-bar hidden">
@@ -166,16 +163,17 @@
       <button onclick="window.app.bankruptcy()" class="mp-btn mp-btn-danger mp-btn-sm">Bancarrota</button>
     </div>
 
-    <!-- Primary Console Action Strip -->
-    <div class="mp-dock-bar">
-      <div id="active-player-chip" class="mp-active-chip"></div>
+    <!-- ICONIC MONOPOLY PLUS HORIZONTAL PLAYER CARDS (ALWAYS VISIBLE) -->
+    <div id="players-list-desktop" class="mp-plus-players-row" aria-label="Jugadores"></div>
 
+    <!-- MONOPOLY PLUS GREEN CONSOLE ACTION BAR -->
+    <div class="mp-plus-footer-bar">
       <button id="btn-roll" onclick="window.app.roll()" class="mp-btn mp-btn-roll">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mp-ico"><rect x="3" y="3" width="18" height="18" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/></svg>
         <span id="btn-roll-label">Tirar dados</span>
       </button>
 
-      <button id="btn-end-turn" onclick="window.app.endTurn()" class="mp-btn mp-btn-green hidden">
+      <button id="btn-end-turn" onclick="window.app.endTurn()" class="mp-btn mp-btn-gold hidden">
         <span>Terminar turno</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="mp-ico"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>
       </button>
@@ -191,9 +189,9 @@
         <span>Negociar</span>
       </button>
 
-      <button onclick="window.app.toggleDrawer()" class="mp-btn mp-btn-ivory mp-btn-mobile-only">
+      <button onclick="window.app.toggleDrawer()" class="mp-btn mp-btn-ivory">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mp-ico"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        <span>Jugadores</span>
+        <span>Estado</span>
       </button>
     </div>
   </footer>
@@ -249,19 +247,19 @@
             <div class="mp-section-label" style="margin-bottom:7px;">Escenario 3D</div>
             <div class="mp-bg-grid">
               <button type="button" id="setup-th-day" onclick="window.app.setTheme('day')" class="mp-bg-card active">
-                <img src="./assets/bg_day.jpg?v=9" alt="" />
+                <img src="./assets/bg_day.jpg?v=10" alt="" />
                 <span>Tarde</span>
               </button>
               <button type="button" id="setup-th-sunset" onclick="window.app.setTheme('sunset')" class="mp-bg-card">
-                <img src="./assets/bg_sunset.jpg?v=9" alt="" />
+                <img src="./assets/bg_sunset.jpg?v=10" alt="" />
                 <span>Atardecer</span>
               </button>
               <button type="button" id="setup-th-night" onclick="window.app.setTheme('night')" class="mp-bg-card">
-                <img src="./assets/bg_night.jpg?v=9" alt="" />
+                <img src="./assets/bg_night.jpg?v=10" alt="" />
                 <span>Noche</span>
               </button>
               <button type="button" id="setup-th-galaxy" onclick="window.app.setTheme('galaxy')" class="mp-bg-card">
-                <img src="./assets/bg_galaxy.jpg?v=9" alt="" />
+                <img src="./assets/bg_galaxy.jpg?v=10" alt="" />
                 <span>Galaxia</span>
               </button>
             </div>
@@ -354,6 +352,6 @@
     <div id="victory-content" class="mp-modal-shell mp-modal-sm"></div>
   </div>
 
-  <script type="module" src="./game.js?v=9"></script>
+  <script type="module" src="./game.js?v=10"></script>
 </body>
 </html>

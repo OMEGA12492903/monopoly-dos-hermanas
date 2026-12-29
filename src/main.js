@@ -220,71 +220,71 @@ function setBanner(html) {
 // =========================================================
 function renderPlayerPlate(p) {
   const active = p.id === state.turnIndex && !p.bankrupt;
-  const owned = getOwnedTileIds(p.id);
-  const sortedOwned = [...owned].sort((a, b) => {
-    const ga = GROUP_ORDER.indexOf(TILES[a].group);
-    const gb = GROUP_ORDER.indexOf(TILES[b].group);
-    return ga !== gb ? ga - gb : a - b;
-  });
-
-  const pipsHtml = sortedOwned.length
-    ? sortedOwned.map(id => {
-        const t = TILES[id];
-        const info = state.props[id];
-        const g = GROUP_COLORS[t.group];
-        const cls = [
-          'mp-deed-pip',
-          info.mortgaged ? 'mortgaged' : '',
-          info.houses === 5 ? 'has-hotel' : info.houses > 0 ? 'has-houses' : ''
-        ].filter(Boolean).join(' ');
-        return `<span class="${cls}" style="background:${g.bg}" title="${escapeHtml(t.name)}"></span>`;
-      }).join('')
-    : `<span class="mp-deed-empty">Sin propiedades</span>`;
-
-  const jailCardPip = p.jailCards > 0
-    ? `<span class="mp-jail-card-pip" title="Justificante de Jefatura">Justif. ×${p.jailCards}</span>`
-    : '';
-
   const cur = currentPlayer();
+  const canHumanRollHere = active && !p.isBot && state.phase === 'PRE_ROLL';
   const canQuickTrade = !cur.isBot && !p.bankrupt && p.id !== cur.id && state.phase !== 'MOVING' && state.phase !== 'GAME_OVER';
+
+  // Exact Monopoly Plus 10-column mini deed stacks (8 colors + 3 VIP Stations + 2 Utilities)
+  const columnsHtml = GROUP_ORDER.map(groupKey => {
+    const grp = GROUP_COLORS[groupKey];
+    const capColor = groupKey === 'station' ? '#111827' : groupKey === 'utility' ? '#475569' : grp.bg;
+    const tilesInGroup = getGroupTiles(groupKey);
+    const deedsHtml = tilesInGroup.map(t => {
+      const info = state.props[t.id];
+      const isMine = info.owner === p.id;
+      const cls = [
+        'mp-plus-deed',
+        isMine ? 'owned' : '',
+        isMine && info.mortgaged ? 'mortgaged' : '',
+        isMine && info.houses === 5 ? 'has-hotel' : isMine && info.houses > 0 ? 'has-houses' : ''
+      ].filter(Boolean).join(' ');
+      if (isMine) {
+        return `<button type="button" class="${cls}" style="--g-color:${capColor}" title="${escapeHtml(t.name)} (${fmtMoney(t.price)})" onclick="event.stopPropagation(); window.app.inspect(${t.id});"></button>`;
+      }
+      return `<span class="${cls}" title="${escapeHtml(t.name)}"></span>`;
+    }).join('');
+    return `<div class="mp-plus-col">${deedsHtml}</div>`;
+  }).join('');
+
+  // Two mini "Salir de Cárcel / Justificante" slots (like Monopoly Plus right-side card icons)
+  const jailSlot1 = ICONS.miniJailCard.replace('mp-jail-slot-svg', `mp-jail-slot-svg ${p.jailCards >= 1 ? 'owned' : ''}`);
+  const jailSlot2 = ICONS.miniJailCard.replace('mp-jail-slot-svg', `mp-jail-slot-svg ${p.jailCards >= 2 ? 'owned' : ''}`);
+
+  const turnHeaderHtml = active ? `
+    <div class="mp-plus-turn-bar" ${canHumanRollHere ? 'onclick="event.stopPropagation(); window.app.roll();" title="Tirar dados"' : ''}>
+      ${p.inJail
+        ? `<span class="mp-plus-turn-jail">${ICONS.jail}<span>IES</span></span>`
+        : ICONS.dualDice}
+    </div>
+  ` : '';
+
   const clickAttr = p.id === cur.id && !cur.isBot
     ? `onclick="window.app.openProps()"`
     : canQuickTrade
       ? `onclick="window.app.openTrade(${p.id})"`
-      : '';
+      : `onclick="window.app.toggleDrawer(true)"`;
   const titleHint = p.id === cur.id && !cur.isBot
-    ? 'Ver tus propiedades'
+    ? 'Abrir tus propiedades'
     : canQuickTrade
       ? `Negociar con ${escapeHtml(p.name)}`
-      : '';
+      : `Ver estado de ${escapeHtml(p.name)}`;
 
   return `
-    <div class="mp-player-card ${active ? 'active' : ''} ${p.bankrupt ? 'bankrupt' : ''}" ${clickAttr} title="${titleHint}">
-      <div class="mp-player-inner">
-        <div class="mp-player-stripe" style="background:${p.color}"></div>
-        <div class="mp-player-body">
-          <div class="mp-player-top">
-            <div class="mp-token-medallion" style="background:${p.color}">
-              ${renderTokenIcon(p.tokenId)}
-            </div>
-            <div class="mp-player-meta">
-              <div class="mp-player-name-row">
-                <span class="mp-player-name">${escapeHtml(p.name)}</span>
-                ${active ? '<span class="mp-badge-turn">Turno</span>' : ''}
-                ${p.isBot && !active ? '<span class="mp-badge-cpu">CPU</span>' : ''}
-                ${p.inJail ? '<span class="mp-badge-jail">IES</span>' : ''}
-                ${p.bankrupt ? '<span class="mp-badge-turn">KO</span>' : ''}
-              </div>
-              <div class="mp-player-loc">${escapeHtml(TILES[p.pos].name)}</div>
-            </div>
-            <div class="mp-player-cash">${fmtMoney(p.money)}</div>
-          </div>
-          <div class="mp-deed-strip">
-            ${pipsHtml}
-            ${jailCardPip}
-          </div>
-        </div>
+    <div class="mp-plus-card ${active ? 'is-active' : ''} ${p.bankrupt ? 'is-bankrupt' : ''}" style="--p-color:${p.color}" ${clickAttr} title="${titleHint}">
+      ${turnHeaderHtml}
+      <div class="mp-plus-name-bar">
+        <span class="mp-plus-token">${renderTokenIcon(p.tokenId)}</span>
+        <span class="mp-plus-name">${escapeHtml(p.name)}</span>
+        ${p.inJail && !active ? '<span class="mp-plus-mini-tag jail">IES</span>' : ''}
+        ${p.bankrupt ? '<span class="mp-plus-mini-tag">KO</span>' : ''}
       </div>
+      <div class="mp-plus-cash-bar">
+        <span class="mp-plus-money">${ICONS.monopolyM}<span>${Math.round(p.money)}</span></span>
+        <span class="mp-plus-jail-slots" title="Justificantes IES Gonzalo Nazareno: ${p.jailCards}">
+          ${jailSlot1}${jailSlot2}
+        </span>
+      </div>
+      <div class="mp-plus-grid">${columnsHtml}</div>
     </div>
   `;
 }
@@ -481,14 +481,17 @@ function renderAll() {
     .map(p => renderOverviewPlayerCard(p, rankMap[p.id]))
     .join('');
 
-  // Compact active player chip in bottom dock
-  document.getElementById('active-player-chip').innerHTML = `
-    <div class="mp-token-medallion" style="background:${cur.color}">
-      ${renderTokenIcon(cur.tokenId)}
-    </div>
-    <span class="mp-active-chip-name">${escapeHtml(cur.name)}</span>
-    <span class="mp-active-chip-cash">${fmtMoney(cur.money)}</span>
-  `;
+  // Optional compact chip if present
+  const activeChipEl = document.getElementById('active-player-chip');
+  if (activeChipEl) {
+    activeChipEl.innerHTML = `
+      <div class="mp-token-medallion" style="background:${cur.color}">
+        ${renderTokenIcon(cur.tokenId)}
+      </div>
+      <span class="mp-active-chip-name">${escapeHtml(cur.name)}</span>
+      <span class="mp-active-chip-cash">${fmtMoney(cur.money)}</span>
+    `;
+  }
 
   // Owned count badge on Properties button
   const curOwned = getOwnedTileIds(cur.id).length;

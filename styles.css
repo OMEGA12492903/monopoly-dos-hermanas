@@ -2169,6 +2169,303 @@ html, body {
 /* Make Jugadores button visible everywhere so anyone can open the rich Console Dashboard */
 .mp-btn-mobile-only { display: inline-flex; }
 
+/* ==========================================================================
+   ICONIC MONOPOLY PLUS HORIZONTAL BOTTOM PLAYER CARDS + GREEN BAR
+   (Exact match to Monopoly Plus console HUD: popped active card with dice,
+    colored glossy name bar, M cash + jail slots, 10-col mini property stacks)
+   ========================================================================== */
+.mp-bottom-dock {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  pointer-events: none;
+}
+
+.mp-bottom-dock .mp-context-bar {
+  margin-bottom: 8px;
+}
+
+.mp-plus-players-row {
+  pointer-events: none;
+  width: 100%;
+  max-width: 860px;
+  padding: 0 10px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 7px;
+}
+
+.mp-plus-card {
+  pointer-events: auto;
+  position: relative;
+  flex: 1 1 0;
+  max-width: 170px;
+  min-width: 0;
+  border: 2px solid rgba(255, 255, 255, 0.86);
+  border-bottom: none;
+  border-radius: 7px 7px 0 0;
+  overflow: hidden;
+  background: rgba(10, 20, 28, 0.78);
+  box-shadow: 0 -2px 14px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.16s ease;
+}
+.mp-plus-card:hover {
+  filter: brightness(1.07);
+}
+.mp-plus-card.is-active {
+  border-color: #ffffff;
+  z-index: 3;
+  box-shadow:
+    0 -6px 24px rgba(0, 0, 0, 0.55),
+    0 0 18px color-mix(in srgb, var(--p-color) 65%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.mp-plus-card.is-bankrupt {
+  opacity: 0.46;
+  filter: grayscale(0.85);
+}
+
+/* Active Player Top Glowing Dice / Turn Header (pops card taller!) */
+.mp-plus-turn-bar {
+  height: 27px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--p-color) 62%, #ffffff) 0%,
+    var(--p-color) 55%,
+    color-mix(in srgb, var(--p-color) 85%, #000000) 100%
+  );
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.38);
+}
+.mp-dual-dice {
+  height: 21px;
+  width: auto;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.42));
+}
+.mp-plus-turn-jail {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+/* Glossy Colored Name Header */
+.mp-plus-name-bar {
+  padding: 4px 7px 3px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--p-color) 74%, #ffffff) 0%,
+    color-mix(in srgb, var(--p-color) 92%, #000000) 100%
+  );
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.22);
+}
+.mp-plus-token {
+  width: 19px;
+  height: 19px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+}
+.mp-plus-token svg { width: 17px; height: 17px; }
+.mp-plus-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-plus-mini-tag {
+  font-size: 8px;
+  font-weight: 900;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.34);
+  color: #ffffff;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+.mp-plus-mini-tag.jail { background: #ea580c; }
+
+/* Cash (Monopoly M + Amount) & 2 Justificante Slots Strip */
+.mp-plus-cash-bar {
+  padding: 3px 7px 4px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--p-color) 52%, #08151d) 0%,
+    color-mix(in srgb, var(--p-color) 40%, #061118) 100%
+  );
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+.mp-plus-money {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+.mp-plus-card.is-active .mp-plus-money {
+  color: #fde047;
+  font-size: 16.5px;
+  text-shadow: 0 0 8px rgba(250, 204, 21, 0.55), 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+.mp-m-ico {
+  width: 15px;
+  height: 12px;
+  flex-shrink: 0;
+}
+.mp-plus-card.is-active .mp-m-ico {
+  width: 17px;
+  height: 14px;
+}
+
+.mp-plus-jail-slots {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.mp-jail-slot-svg {
+  width: 15px;
+  height: 10px;
+  color: rgba(255, 255, 255, 0.22);
+}
+.mp-jail-slot-svg.owned {
+  color: #ffffff;
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.75));
+}
+
+/* Signature Monopoly Plus 10-Column Stacked Mini Property Grid */
+.mp-plus-grid {
+  padding: 5px 5px 5px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--p-color) 28%, rgba(6, 17, 24, 0.86)) 0%,
+    rgba(6, 15, 22, 0.92) 100%
+  );
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 2.5px;
+  align-items: end;
+  min-height: 41px;
+}
+.mp-plus-card.is-active .mp-plus-grid {
+  min-height: 47px;
+  padding: 6px 5px 6px;
+}
+.mp-plus-col {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  align-items: stretch;
+}
+.mp-plus-deed {
+  position: relative;
+  height: 10px;
+  border-radius: 1.5px;
+  background: rgba(0, 0, 0, 0.42);
+  border: 0.5px solid rgba(255, 255, 255, 0.08);
+  padding: 0;
+  appearance: none;
+}
+.mp-plus-card.is-active .mp-plus-deed {
+  height: 11.5px;
+}
+.mp-plus-deed.owned {
+  background: #f8fafc;
+  border: 0.5px solid rgba(15, 23, 42, 0.65);
+  border-top: 3.5px solid var(--g-color);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+.mp-plus-deed.owned:hover {
+  transform: scale(1.25);
+  z-index: 5;
+}
+.mp-plus-deed.mortgaged {
+  opacity: 0.45;
+  background: #cbd5e1;
+}
+.mp-plus-deed.has-houses::after,
+.mp-plus-deed.has-hotel::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  height: 3.5px;
+  border-radius: 1px;
+  border: 0.5px solid #ffffff;
+}
+.mp-plus-deed.has-houses::after { background: #22c55e; }
+.mp-plus-deed.has-hotel::after { background: #ef4444; }
+
+/* Signature Monopoly Plus Green Console Bar Directly Under Player Cards */
+.mp-plus-footer-bar {
+  pointer-events: auto;
+  width: 100%;
+  background: linear-gradient(180deg, #279458 0%, #1d7b47 52%, #145e34 100%);
+  border-top: 2px solid rgba(255, 255, 255, 0.62);
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  padding: 6px 12px 7px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.mp-plus-footer-bar .mp-btn {
+  padding: 7px 14px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+.mp-plus-footer-bar .mp-btn-roll {
+  padding: 7px 20px;
+  font-size: 12.5px;
+}
+.mp-plus-footer-bar .mp-btn-ivory {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 2px 0 rgba(10, 42, 24, 0.42);
+}
+
 /* Responsive Tweaks */
 @media (max-width: 680px) {
   .mp-topbar { top: 8px; left: 8px; right: 8px; }
@@ -2176,9 +2473,18 @@ html, body {
   .mp-logo-sub { font-size: 8.5px; padding: 1px 6px; }
   .mp-tool-btn .mp-hide-sm { display: none; }
   .mp-toolbar { padding: 4px; gap: 3px; }
-  .mp-dock-bar { padding: 6px 8px; gap: 6px; }
-  .mp-btn { padding: 8px 12px; font-size: 11.5px; }
-  .mp-btn-roll { padding: 9px 16px; font-size: 12.5px; }
+  .mp-plus-players-row { gap: 4px; padding: 0 5px; }
+  .mp-plus-name { font-size: 11px; }
+  .mp-plus-money { font-size: 12px; }
+  .mp-plus-card.is-active .mp-plus-money { font-size: 13.5px; }
+  .mp-plus-jail-slots { display: none; }
+  .mp-plus-grid { gap: 1.5px; padding: 4px 3px; min-height: 34px; }
+  .mp-plus-deed { height: 8px; }
+  .mp-plus-card.is-active .mp-plus-deed { height: 9px; }
+  .mp-plus-footer-bar { padding: 5px 6px; gap: 5px; }
+  .mp-plus-footer-bar .mp-btn { padding: 6px 10px; font-size: 11px; }
+  .mp-plus-footer-bar .mp-btn-roll { padding: 6px 14px; font-size: 11.5px; }
   .mp-ov-grid { grid-template-columns: 1fr; }
 }
+
 
