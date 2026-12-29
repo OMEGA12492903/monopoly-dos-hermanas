@@ -63,14 +63,14 @@ export class Monopoly3DScene {
 
   initRenderer() {
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(0xd8e8f5, 0.0055);
 
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
     this.camera = new THREE.PerspectiveCamera(40, w / h, 0.2, 160);
     this.camera.position.set(0, 15.2, 13.4);
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.renderer.setClearColor(0x000000, 0);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(w, h);
     this.renderer.shadowMap.enabled = true;
@@ -124,7 +124,6 @@ export class Monopoly3DScene {
     g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, S, S);
-    // Subtle crisp 4-point star glint
     ctx.strokeStyle = 'rgba(255,255,255,0.65)';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -138,42 +137,12 @@ export class Monopoly3DScene {
 
   initLightsAndEnvironment() {
     this.theme = 'day';
-    const loader = new THREE.TextureLoader();
-    this.skyTextures = {};
-    const bgFiles = {
-      day: './assets/bg_day.jpg?v=5',
-      sunset: './assets/bg_sunset.jpg?v=5',
-      night: './assets/bg_night.jpg?v=5',
-      galaxy: './assets/bg_galaxy.jpg?v=5'
+    this.bgLayerEls = {
+      day: document.getElementById('bg-img-day'),
+      sunset: document.getElementById('bg-img-sunset'),
+      night: document.getElementById('bg-img-night'),
+      galaxy: document.getElementById('bg-img-galaxy')
     };
-
-    Object.entries(bgFiles).forEach(([key, url]) => {
-      const tex = loader.load(url, () => {
-        if (this.theme === key) {
-          this.skyMat.map = tex;
-          this.skyMat.color.setHex(0xffffff);
-          this.skyMat.needsUpdate = true;
-        }
-      });
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.minFilter = THREE.LinearMipmapLinearFilter;
-      tex.anisotropy = 8;
-      this.skyTextures[key] = tex;
-    });
-
-    // High-resolution seamless 360° panoramic sky dome
-    this.skyMat = new THREE.MeshBasicMaterial({
-      map: this.skyTextures.day,
-      color: 0xffffff,
-      side: THREE.BackSide,
-      fog: false
-    });
-    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(82, 48, 32), this.skyMat);
-    // Align u=0.5 (focal center of panorama) straight behind the board (-Z)
-    this.skyBaseYaw = Math.PI * 0.5;
-    this.skyDome.rotation.y = this.skyBaseYaw;
-    this.scene.add(this.skyDome);
 
     // Crisp Circular Star-Flare Particles (NO square pixels!)
     const sparkleTex = this.createSparkleTexture();
@@ -633,61 +602,53 @@ export class Monopoly3DScene {
     const isSunset = themeId === 'sunset';
     this.isNight = isDark;
 
-    this.skyMat.map = this.skyTextures[themeId] || this.skyTextures.day;
-    this.skyMat.needsUpdate = true;
+    if (this.bgLayerEls) {
+      Object.entries(this.bgLayerEls).forEach(([k, el]) => {
+        if (el) el.classList.toggle('active', k === themeId);
+      });
+    }
     this.cosmicAura.visible = themeId === 'galaxy';
 
-    // Reset focal yaw neatly for each panorama so Saturn/Moon/Sun/Clouds sit center-stage!
-    this.skyBaseYaw = themeId === 'galaxy' ? Math.PI * 0.65
-      : themeId === 'night' ? Math.PI * 0.42
-      : themeId === 'sunset' ? Math.PI * 0.5
-      : Math.PI * 0.5;
-    this.skyDome.rotation.y = this.skyBaseYaw;
-
     if (themeId === 'galaxy') {
-      this.scene.fog = new THREE.FogExp2(0x060418, 0.004);
       this.scene.environmentIntensity = 0.35;
-      this.ambientSparklesMat.opacity = 0.9;
-      this.ambientSparklesMat.size = 0.58;
+      this.ambientSparklesMat.opacity = 0.85;
+      this.ambientSparklesMat.size = 0.55;
       this.hemiLight.color.setHex(0x818cf8);
       this.hemiLight.groundColor.setHex(0x1e1b4b);
-      this.hemiLight.intensity = 0.72;
+      this.hemiLight.intensity = 0.75;
       this.sunLight.color.setHex(0xc4b5fd);
-      this.sunLight.intensity = 0.85;
+      this.sunLight.intensity = 0.88;
       this.sunLight.position.set(12, 22, 11);
       this.nightLights.forEach(l => l.intensity = 2.9);
       this.nightEmissives.forEach(e => e.mat.emissiveIntensity = e.night);
     } else if (themeId === 'night') {
-      this.scene.fog = new THREE.FogExp2(0x081026, 0.006);
       this.scene.environmentIntensity = 0.28;
-      this.ambientSparklesMat.opacity = 0.72;
-      this.ambientSparklesMat.size = 0.46;
+      this.ambientSparklesMat.opacity = 0.68;
+      this.ambientSparklesMat.size = 0.44;
       this.hemiLight.color.setHex(0x3b4d8c);
       this.hemiLight.groundColor.setHex(0x111827);
-      this.hemiLight.intensity = 0.58;
+      this.hemiLight.intensity = 0.6;
       this.sunLight.color.setHex(0x93c5fd);
-      this.sunLight.intensity = 0.62;
+      this.sunLight.intensity = 0.64;
       this.sunLight.position.set(12, 22, 11);
       this.nightLights.forEach(l => l.intensity = 2.7);
       this.nightEmissives.forEach(e => e.mat.emissiveIntensity = e.night);
     } else if (isSunset) {
-      this.scene.fog = new THREE.FogExp2(0xd9835b, 0.004);
       this.scene.environmentIntensity = 0.54;
-      this.ambientSparklesMat.opacity = 0.42;
-      this.ambientSparklesMat.size = 0.42;
+      this.ambientSparklesMat.opacity = 0.38;
+      this.ambientSparklesMat.size = 0.4;
       this.hemiLight.color.setHex(0xffd29d);
       this.hemiLight.groundColor.setHex(0x6b3a2e);
-      this.hemiLight.intensity = 0.86;
+      this.hemiLight.intensity = 0.88;
       this.sunLight.color.setHex(0xffa952);
       this.sunLight.intensity = 1.92;
       this.sunLight.position.set(-14, 13, -14);
       this.nightLights.forEach(l => l.intensity = 1.0);
       this.nightEmissives.forEach(e => e.mat.emissiveIntensity = (e.day + e.night) * 0.48);
     } else {
-      this.scene.fog = new THREE.FogExp2(0xcde5f7, 0.004);
       this.scene.environmentIntensity = 0.6;
       this.ambientSparklesMat.opacity = 0.22;
-      this.ambientSparklesMat.size = 0.35;
+      this.ambientSparklesMat.size = 0.34;
       this.hemiLight.color.setHex(0xf5faff);
       this.hemiLight.groundColor.setHex(0x8b7153);
       this.hemiLight.intensity = 0.85;
@@ -843,8 +804,15 @@ export class Monopoly3DScene {
 
     for (const cb of this.animatedCallbacks) cb(t, this.isNight);
 
-    // Gentle atmospheric drift + twinkling circular sparkles
-    this.skyDome.rotation.y = this.skyBaseYaw + t * (this.theme === 'galaxy' ? 0.008 : 0.003);
+    // Smooth 3D camera-linked parallax on the crisp HD backdrop + twinkling circular sparkles
+    const activeBg = this.bgLayerEls && this.bgLayerEls[this.theme];
+    if (activeBg) {
+      const az = this.controls.getAzimuthalAngle();
+      const pol = this.controls.getPolarAngle();
+      const px = Math.sin(az) * 2.6;
+      const py = (pol - 0.72) * 3.8;
+      activeBg.style.transform = `translate3d(${px.toFixed(2)}%, ${py.toFixed(2)}%, 0)`;
+    }
     this.ambientSparkles.rotation.y = t * 0.016;
 
     // Shooting stars (estrellas fugaces) in Night & Galaxy modes
