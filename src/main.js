@@ -1235,10 +1235,35 @@ function startNewGame() {
   if (first.isBot) setTimeout(() => runBotTurn(), 800);
 }
 
-function toggleDayNight() {
-  const next = !scene3d.isNight;
-  scene3d.setTimeOfDay(next);
-  document.getElementById('btn-time').textContent = next ? '☀️ Día' : '🌙 Noche';
+const THEME_LABELS = {
+  day: '☀️ Tarde',
+  sunset: '🌅 Atardecer',
+  night: '🌙 Noche',
+  galaxy: '🌌 Galaxia'
+};
+
+function setTheme(themeId) {
+  scene3d.setTheme(themeId);
+  const label = document.getElementById('theme-btn-label');
+  if (label) label.textContent = THEME_LABELS[themeId] || '☀️ Fondo';
+  ['day', 'sunset', 'night', 'galaxy'].forEach((id) => {
+    const active = id === themeId;
+    const popBtn = document.getElementById(`th-${id}`);
+    if (popBtn) {
+      popBtn.className = `w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-white/15 cursor-pointer ${active ? 'bg-amber-500 text-slate-950' : 'text-white'}`;
+    }
+    const setupBtn = document.getElementById(`setup-th-${id}`);
+    if (setupBtn) {
+      setupBtn.className = `py-1.5 px-2 rounded-lg text-xs font-bold border cursor-pointer ${active ? 'border-amber-400 bg-amber-500 text-slate-950' : 'border-white/15 bg-white/5 text-white'}`;
+    }
+  });
+  const pop = document.getElementById('theme-popover');
+  if (pop) pop.classList.add('hidden');
+}
+
+function toggleThemeMenu() {
+  const pop = document.getElementById('theme-popover');
+  if (pop) pop.classList.toggle('hidden');
 }
 
 function setCam(mode) {
@@ -1280,7 +1305,8 @@ window.app = {
   setName: (i, val) => { setupConfig.players[i].name = val; },
   setBot: (i, b) => { setupConfig.players[i].isBot = b; },
   startNewGame,
-  toggleDayNight,
+  setTheme,
+  toggleThemeMenu,
   setCam,
   toggleDrawer,
   toggleSound: () => {

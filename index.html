@@ -67,7 +67,18 @@
       <button id="cam-overview" onclick="window.app.setCam('overview')" class="px-2.5 py-1.5 rounded-xl text-white hover:bg-white/10 text-[11px] font-bold cursor-pointer" title="Vista completa">🦅 Tablero</button>
       <button id="cam-street" onclick="window.app.setCam('street')" class="px-2 py-1.5 rounded-xl text-white hover:bg-white/10 text-[11px] font-bold cursor-pointer" title="Vista de calle">🚶 Calle</button>
       <div class="w-px h-5 bg-white/15 mx-0.5"></div>
-      <button id="btn-time" onclick="window.app.toggleDayNight()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600/80 hover:bg-indigo-500 text-white text-[11px] font-black cursor-pointer">🌙 Noche</button>
+      <div class="relative">
+        <button id="btn-theme-menu" onclick="window.app.toggleThemeMenu()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600/85 hover:bg-indigo-500 text-white text-[11px] font-black cursor-pointer flex items-center gap-1">
+          <span id="theme-btn-label">☀️ Fondo</span>
+          <span class="text-[9px] opacity-80">▾</span>
+        </button>
+        <div id="theme-popover" class="hidden absolute right-0 top-10 w-48 glass rounded-2xl p-1.5 shadow-2xl space-y-1 z-50">
+          <button id="th-day" onclick="window.app.setTheme('day')" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-white/15 cursor-pointer bg-amber-500 text-slate-950">☀️ Tarde Andaluza</button>
+          <button id="th-sunset" onclick="window.app.setTheme('sunset')" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-white/15 cursor-pointer text-white">🌅 Atardecer Dorado</button>
+          <button id="th-night" onclick="window.app.setTheme('night')" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-white/15 cursor-pointer text-white">🌙 Noche Estrellada</button>
+          <button id="th-galaxy" onclick="window.app.setTheme('galaxy')" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-white/15 cursor-pointer text-white">🌌 Galaxia</button>
+        </div>
+      </div>
       <button id="btn-sound" onclick="window.app.toggleSound()" class="px-2 py-1.5 rounded-xl hover:bg-white/10 text-xs cursor-pointer" title="Sonido">🔊</button>
       <button onclick="document.getElementById('rules-modal').classList.remove('hidden')" class="px-2 py-1.5 rounded-xl hover:bg-white/10 text-[11px] font-bold cursor-pointer">📖</button>
       <button onclick="window.app.openSetup()" class="px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-[11px] font-black cursor-pointer">Nueva</button>
@@ -176,6 +187,15 @@
               <option value="2000">2.000€ (Rápido)</option>
               <option value="1000">1.000€ (Intenso)</option>
             </select>
+          </div>
+          <div class="pt-2 border-t border-white/10 space-y-1.5">
+            <span class="font-bold block">Fondo del tablero 3D</span>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" id="setup-th-day" onclick="window.app.setTheme('day')" class="py-1.5 px-2 rounded-lg text-xs font-bold border border-amber-400 bg-amber-500 text-slate-950 cursor-pointer">☀️ Tarde Andaluza</button>
+              <button type="button" id="setup-th-sunset" onclick="window.app.setTheme('sunset')" class="py-1.5 px-2 rounded-lg text-xs font-bold border border-white/15 bg-white/5 text-white cursor-pointer">🌅 Atardecer Dorado</button>
+              <button type="button" id="setup-th-night" onclick="window.app.setTheme('night')" class="py-1.5 px-2 rounded-lg text-xs font-bold border border-white/15 bg-white/5 text-white cursor-pointer">🌙 Noche Estrellada</button>
+              <button type="button" id="setup-th-galaxy" onclick="window.app.setTheme('galaxy')" class="py-1.5 px-2 rounded-lg text-xs font-bold border border-white/15 bg-white/5 text-white cursor-pointer">🌌 Galaxia</button>
+            </div>
           </div>
         </div>
         <button onclick="window.app.startNewGame()" class="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-amber-500 hover:brightness-110 text-white font-black text-sm shadow-xl cursor-pointer">

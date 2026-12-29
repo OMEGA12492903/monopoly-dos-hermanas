@@ -330,30 +330,104 @@ export function createSignTexture(text, bg, fg, border = '#ffffff', sub = '') {
   return finalizeTexture(c, 4);
 }
 
-export function createSkyTexture(isNight) {
-  const c = makeCanvas(512, 512);
+export function createSkyTexture(theme = 'day') {
+  const c = makeCanvas(1024, 512);
   const ctx = c.getContext('2d');
   const g = ctx.createLinearGradient(0, 0, 0, 512);
-  if (isNight) {
-    g.addColorStop(0, '#040818');
-    g.addColorStop(0.5, '#0d183b');
-    g.addColorStop(0.84, '#1b2654');
-    g.addColorStop(1, '#1a1738');
+
+  if (theme === 'night') {
+    g.addColorStop(0, '#030714');
+    g.addColorStop(0.5, '#0c1638');
+    g.addColorStop(0.84, '#1a2452');
+    g.addColorStop(1, '#181636');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 1024, 512);
+    for (let i = 0; i < 650; i++) {
+      const r = Math.random() < 0.12 ? 1.8 : 0.9;
+      ctx.fillStyle = `rgba(255,255,255,${0.35 + Math.random() * 0.65})`;
+      ctx.beginPath(); ctx.arc(Math.random() * 1024, Math.random() * 360, r, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (theme === 'sunset') {
+    g.addColorStop(0, '#1e2b58');
+    g.addColorStop(0.32, '#5b3b6e');
+    g.addColorStop(0.58, '#c25a52');
+    g.addColorStop(0.78, '#f0944d');
+    g.addColorStop(0.92, '#fdd27c');
+    g.addColorStop(1, '#f7b267');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 1024, 512);
+    // Soft sun horizon glow
+    const sunG = ctx.createRadialGradient(280, 390, 10, 280, 390, 240);
+    sunG.addColorStop(0, 'rgba(255, 246, 200, 0.85)');
+    sunG.addColorStop(0.35, 'rgba(255, 190, 100, 0.35)');
+    sunG.addColorStop(1, 'rgba(255, 140, 60, 0)');
+    ctx.fillStyle = sunG;
+    ctx.fillRect(0, 0, 1024, 512);
+    // A few early dusk stars near zenith
+    for (let i = 0; i < 90; i++) {
+      ctx.fillStyle = `rgba(255,255,255,${0.18 + Math.random() * 0.4})`;
+      ctx.beginPath(); ctx.arc(Math.random() * 1024, Math.random() * 165, 1.0, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (theme === 'galaxy') {
+    g.addColorStop(0, '#03020d');
+    g.addColorStop(0.4, '#080620');
+    g.addColorStop(0.7, '#0c0c2e');
+    g.addColorStop(1, '#040312');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 1024, 512);
+
+    // Sweeping Milky Way & Colorful Cosmic Nebula Clouds
+    const blobs = [
+      [180, 210, 240, 'rgba(99, 102, 241, 0.28)'],
+      [340, 180, 210, 'rgba(56, 189, 248, 0.24)'],
+      [520, 240, 260, 'rgba(168, 85, 247, 0.30)'],
+      [680, 210, 220, 'rgba(236, 72, 153, 0.22)'],
+      [850, 250, 230, 'rgba(34, 211, 238, 0.22)'],
+      [460, 200, 150, 'rgba(251, 191, 36, 0.14)'],
+      [120, 320, 200, 'rgba(139, 92, 246, 0.22)'],
+      [780, 130, 180, 'rgba(59, 130, 246, 0.24)']
+    ];
+    for (const [bx, by, br, col] of blobs) {
+      const ng = ctx.createRadialGradient(bx, by, 10, bx, by, br);
+      ng.addColorStop(0, col);
+      ng.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = ng;
+      ctx.fillRect(0, 0, 1024, 512);
+    }
+
+    // Diagonal Milky Way core band
+    ctx.save();
+    ctx.translate(512, 235);
+    ctx.rotate(-0.22);
+    const mw = ctx.createLinearGradient(0, -110, 0, 110);
+    mw.addColorStop(0, 'rgba(0,0,0,0)');
+    mw.addColorStop(0.5, 'rgba(186, 230, 253, 0.22)');
+    mw.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = mw;
+    ctx.fillRect(-620, -110, 1240, 220);
+    ctx.restore();
+
+    // Rich crisp multi-colored starfield
+    const starCols = ['#ffffff', '#dbeafe', '#fef08a', '#f5d0fe', '#bae6fd'];
+    for (let i = 0; i < 1400; i++) {
+      const sx = Math.random() * 1024;
+      const sy = Math.random() * 512;
+      const bright = Math.random();
+      const r = bright > 0.96 ? 2.2 : bright > 0.85 ? 1.4 : 0.8;
+      ctx.fillStyle = starCols[i % starCols.length];
+      ctx.globalAlpha = 0.35 + bright * 0.65;
+      ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   } else {
+    // Classic sunlit Andalusian afternoon
     g.addColorStop(0, '#1e6eb8');
     g.addColorStop(0.45, '#6bb7e8');
     g.addColorStop(0.76, '#d1e8f7');
     g.addColorStop(0.93, '#fde7c2');
     g.addColorStop(1, '#f7ce9c');
-  }
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 512, 512);
-  if (isNight) {
-    for (let i = 0; i < 450; i++) {
-      const r = Math.random() < 0.12 ? 1.8 : 0.9;
-      ctx.fillStyle = `rgba(255,255,255,${0.4 + Math.random() * 0.6})`;
-      ctx.beginPath(); ctx.arc(Math.random() * 512, Math.random() * 340, r, 0, Math.PI * 2); ctx.fill();
-    }
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 1024, 512);
   }
   return finalizeTexture(c, 2);
 }
