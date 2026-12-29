@@ -289,6 +289,159 @@ function renderPlayerPlate(p) {
   `;
 }
 
+const GROUP_SHORT = {
+  brown: 'Marrón',
+  skyblue: 'Celeste',
+  pink: 'Rosa',
+  orange: 'Naranja',
+  red: 'Rojo',
+  yellow: 'Amarillo',
+  green: 'Verde',
+  darkblue: 'Azul',
+  station: 'VIP (3)',
+  utility: 'Serv.'
+};
+
+const TAG_COLORS = {
+  COMPRA: '#169847',
+  ALQUILER: '#d97706',
+  DADOS: '#334155',
+  SUERTE: '#ea580c',
+  CAJA: '#1d4ed8',
+  IES: '#dc2626',
+  TRATO: '#7c3aed',
+  SALIDA: '#ca8a04',
+  BOTE: '#15803d',
+  VALME: '#db2777',
+  OBRA: '#0f766e',
+  TASA: '#b91c1c',
+  BANCA: '#0369a1',
+  KO: '#991b1b',
+  INICIO: '#dc1f26'
+};
+
+function calculateNetWorth(pid) {
+  const p = state.players[pid];
+  if (!p || p.bankrupt) return 0;
+  let total = p.money;
+  getOwnedTileIds(pid).forEach(id => {
+    const t = TILES[id];
+    const info = state.props[id];
+    total += info.mortgaged ? Math.floor(t.price / 2) : t.price;
+    if (t.type === 'property' && info.houses > 0) {
+      total += info.houses * t.houseCost;
+    }
+  });
+  return total;
+}
+
+function renderOverviewPlayerCard(p, rank) {
+  const active = p.id === state.turnIndex && !p.bankrupt;
+  const cur = currentPlayer();
+  const owned = getOwnedTileIds(p.id);
+  const netWorth = calculateNetWorth(p.id);
+  const stations = owned.filter(id => TILES[id].type === 'station').length;
+  const canHumanAct = !cur.isBot && !cur.bankrupt && state.phase !== 'MOVING' && state.phase !== 'GAME_OVER';
+
+  // Complete 10-Group Monopoly Plus Visual Property Matrix
+  const matrixHtml = GROUP_ORDER.map(groupKey => {
+    const grp = GROUP_COLORS[groupKey];
+    const tilesInGroup = getGroupTiles(groupKey);
+    const ownedCount = tilesInGroup.filter(t => state.props[t.id].owner === p.id).length;
+    const isComplete = ownedCount === tilesInGroup.length && groupKey !== 'utility';
+    const slotsHtml = tilesInGroup.map(t => {
+      const info = state.props[t.id];
+      const isMine = info.owner === p.id;
+      const cls = [
+        'mp-matrix-slot',
+        isMine ? 'owned' : '',
+        isMine && info.mortgaged ? 'mortgaged' : '',
+        isMine && info.houses === 5 ? 'has-hotel' : isMine && info.houses > 0 ? 'has-houses' : ''
+      ].filter(Boolean).join(' ');
+      if (isMine) {
+        return `<button type="button" class="${cls}" style="background:${grp.bg}" title="${escapeHtml(t.name)} (${fmtMoney(t.price)})" onclick="event.stopPropagation(); window.app.inspect(${t.id});"></button>`;
+      }
+      return `<span class="${cls}" title="${escapeHtml(t.name)}"></span>`;
+    }).join('');
+
+    return `
+      <div class="mp-matrix-group ${isComplete ? 'complete' : ''}" style="border-top:3px solid ${grp.bg};">
+        <div class="mp-matrix-slots">${slotsHtml}</div>
+        <div class="mp-matrix-lbl">${GROUP_SHORT[groupKey]}</div>
+      </div>
+    `;
+  }).join('');
+
+  let footerActionHtml = '';
+  if (!p.bankrupt) {
+    if (p.id === cur.id && !cur.isBot) {
+      footerActionHtml = `
+        <button type="button" ${canHumanAct ? '' : 'disabled'} onclick="window.app.toggleDrawer(false); window.app.openProps();" class="mp-btn mp-btn-green mp-btn-sm">
+          ${ICONS.deeds} <span>Mis propiedades (${owned.length})</span>
+        </button>
+      `;
+    } else if (canHumanAct && p.id !== cur.id) {
+      footerActionHtml = `
+        <button type="button" onclick="window.app.toggleDrawer(false); window.app.openTrade(${p.id});" class="mp-btn mp-btn-ivory mp-btn-sm">
+          ${ICONS.trade} <span>Negociar con ${escapeHtml(p.name)}</span>
+        </button>
+      `;
+    } else {
+      footerActionHtml = `
+        <div style="font-size:11px;font-weight:700;color:#64748b;text-align:center;width:100%;padding:4px 0;">
+          ${p.isBot ? 'Controlado por la CPU' : 'Esperando su turno'}
+        </div>
+      `;
+    }
+  } else {
+    footerActionHtml = `<div style="font-size:11px;font-weight:900;color:#dc2626;text-align:center;width:100%;padding:4px 0;text-transform:uppercase;">En bancarrota</div>`;
+  }
+
+  return `
+    <div class="mp-hero-card ${active ? 'is-active' : ''} ${p.bankrupt ? 'is-bankrupt' : ''}">
+      <div class="mp-hero-banner" style="background:${p.color}">
+        <div class="mp-hero-coin">${renderTokenIcon(p.tokenId)}</div>
+        <div class="mp-hero-id">
+          <div class="mp-hero-name">${escapeHtml(p.name)}</div>
+          <div class="mp-hero-tags">
+            ${active ? '<span class="mp-hero-tag turn">Turno</span>' : ''}
+            <span class="mp-hero-tag">${p.isBot ? 'CPU' : 'Humano'}</span>
+            ${p.inJail ? '<span class="mp-hero-tag jail">IES</span>' : ''}
+            ${p.jailCards > 0 ? `<span class="mp-hero-tag">Justif. ×${p.jailCards}</span>` : ''}
+          </div>
+        </div>
+        <div class="mp-hero-rank" title="Posición por patrimonio">#${rank}</div>
+      </div>
+
+      <div class="mp-hero-finances">
+        <div class="mp-fin-cell">
+          <span class="mp-fin-label">Efectivo</span>
+          <span class="mp-fin-val cash">${fmtMoney(p.money)}</span>
+        </div>
+        <div class="mp-fin-cell">
+          <span class="mp-fin-label">Patrimonio</span>
+          <span class="mp-fin-val worth">${fmtMoney(netWorth)}</span>
+        </div>
+      </div>
+
+      <div class="mp-hero-status">
+        <span class="mp-hero-status-loc">Casilla: <b>${escapeHtml(TILES[p.pos].name)}</b></span>
+        <span style="white-space:nowrap;">${stations > 0 ? `VIP ${stations}/3 · ` : ''}${owned.length} prop.</span>
+      </div>
+
+      <div class="mp-matrix-wrap">
+        <div class="mp-matrix-head">
+          <span>Mapa de Escrituras</span>
+          <span>Toca para ver</span>
+        </div>
+        <div class="mp-matrix-grid">${matrixHtml}</div>
+      </div>
+
+      <div class="mp-hero-actions">${footerActionHtml}</div>
+    </div>
+  `;
+}
+
 function renderAll() {
   if (!state) return;
   const cur = currentPlayer();
@@ -315,10 +468,18 @@ function renderAll() {
     <span style="margin-left:2px;">= ${state.dice[0] + state.dice[1]}</span>
   `;
 
-  // Player Plates Rail & Mobile Sheet
-  const playersHtml = state.players.map(renderPlayerPlate).join('');
-  document.getElementById('players-list-desktop').innerHTML = playersHtml;
-  document.getElementById('players-list-mobile').innerHTML = playersHtml;
+  // Side rail compact plates
+  const playersRailHtml = state.players.map(renderPlayerPlate).join('');
+  document.getElementById('players-list-desktop').innerHTML = playersRailHtml;
+
+  // Full Monopoly Plus Console Overview Player Cards (ranked by Net Worth)
+  const rankedOrder = [...state.players]
+    .sort((a, b) => calculateNetWorth(b.id) - calculateNetWorth(a.id));
+  const rankMap = {};
+  rankedOrder.forEach((pl, idx) => { rankMap[pl.id] = idx + 1; });
+  document.getElementById('players-list-mobile').innerHTML = state.players
+    .map(p => renderOverviewPlayerCard(p, rankMap[p.id]))
+    .join('');
 
   // Compact active player chip in bottom dock
   document.getElementById('active-player-chip').innerHTML = `
@@ -366,15 +527,21 @@ function renderAll() {
     document.getElementById('btn-pay-debt').disabled = cur.money < state.pendingDebt.amount;
   }
 
-  // History log
-  const logHtml = state.log.slice(0, 45).map(e => `
-    <div class="mp-log-row">
-      <strong style="font-size:10px;text-transform:uppercase;color:#dc1f26;letter-spacing:0.05em;margin-right:6px;">${e.tag}</strong>
-      <span>${e.html}</span>
-    </div>
-  `).join('');
-  document.getElementById('event-log-desktop').innerHTML = logHtml;
-  document.getElementById('event-log-mobile').innerHTML = logHtml;
+  // Color-coded Console Chronicle
+  const logCountEl = document.getElementById('ov-log-count');
+  if (logCountEl) logCountEl.textContent = String(state.log.length);
+
+  const chronHtml = state.log.slice(0, 50).map(e => {
+    const bg = TAG_COLORS[e.tag] || '#334155';
+    return `
+      <div class="mp-chron-item">
+        <span class="mp-chron-badge" style="background:${bg}">${escapeHtml(e.tag)}</span>
+        <span class="mp-chron-text">${e.html}</span>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('event-log-desktop').innerHTML = chronHtml;
+  document.getElementById('event-log-mobile').innerHTML = chronHtml;
 }
 
 // =========================================================
@@ -1662,8 +1829,21 @@ function setCam(mode) {
   });
 }
 
-function toggleDrawer() {
-  drawerOpen = !drawerOpen;
+function setOverviewTab(tab) {
+  const isPlayers = tab !== 'log';
+  const paneP = document.getElementById('ov-pane-players');
+  const paneL = document.getElementById('ov-pane-log');
+  const tabP = document.getElementById('ov-tab-players');
+  const tabL = document.getElementById('ov-tab-log');
+  if (paneP) paneP.classList.toggle('hidden', !isPlayers);
+  if (paneL) paneL.classList.toggle('hidden', isPlayers);
+  if (tabP) tabP.classList.toggle('active', isPlayers);
+  if (tabL) tabL.classList.toggle('active', !isPlayers);
+}
+
+function toggleDrawer(force) {
+  drawerOpen = typeof force === 'boolean' ? force : !drawerOpen;
+  if (drawerOpen) setOverviewTab('players');
   document.getElementById('mobile-drawer').classList.toggle('hidden', !drawerOpen);
 }
 
@@ -1747,6 +1927,7 @@ window.app = {
   toggleThemeMenu,
   setCam,
   toggleDrawer,
+  setOverviewTab,
   toggleHistory,
   toggleSound: () => {
     soundEnabled = !soundEnabled;
