@@ -112,126 +112,143 @@ export class Monopoly3DScene {
     });
   }
 
+  createSparkleTexture() {
+    const S = 64;
+    const c = document.createElement('canvas');
+    c.width = S; c.height = S;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(S / 2, S / 2, 1, S / 2, S / 2, S * 0.46);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.25, 'rgba(255,255,255,0.85)');
+    g.addColorStop(0.55, 'rgba(200,230,255,0.22)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, S, S);
+    // Subtle crisp 4-point star glint
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(S / 2, 6); ctx.lineTo(S / 2, S - 6);
+    ctx.moveTo(6, S / 2); ctx.lineTo(S - 6, S / 2);
+    ctx.stroke();
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
   initLightsAndEnvironment() {
     this.theme = 'day';
-    this.skyTextures = {
-      day: createSkyTexture('day'),
-      sunset: createSkyTexture('sunset'),
-      night: createSkyTexture('night'),
-      galaxy: createSkyTexture('galaxy')
+    const loader = new THREE.TextureLoader();
+    this.skyTextures = {};
+    const bgFiles = {
+      day: './assets/bg_day.jpg?v=5',
+      sunset: './assets/bg_sunset.jpg?v=5',
+      night: './assets/bg_night.jpg?v=5',
+      galaxy: './assets/bg_galaxy.jpg?v=5'
     };
-    this.skyMat = new THREE.MeshBasicMaterial({ map: this.skyTextures.day, side: THREE.BackSide, fog: false });
-    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(78, 28, 18), this.skyMat);
-    this.scene.add(this.skyDome);
 
-    // Moon (Night mode)
-    this.moonMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(2.5, 18, 18),
-      new THREE.MeshBasicMaterial({ color: 0xfef9c3, fog: false })
-    );
-    this.moonMesh.position.set(-28, 30, -34);
-    this.moonMesh.visible = false;
-    this.scene.add(this.moonMesh);
+    Object.entries(bgFiles).forEach(([key, url]) => {
+      const tex = loader.load(url, () => {
+        if (this.theme === key) {
+          this.skyMat.map = tex;
+          this.skyMat.color.setHex(0xffffff);
+          this.skyMat.needsUpdate = true;
+        }
+      });
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.anisotropy = 8;
+      this.skyTextures[key] = tex;
+    });
 
-    // Golden Sunset Sun (Sunset mode)
-    this.sunsetSunMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(4.2, 20, 20),
-      new THREE.MeshBasicMaterial({ color: 0xffd584, fog: false })
-    );
-    this.sunsetSunMesh.position.set(-34, 11, -44);
-    this.sunsetSunMesh.visible = false;
-    this.scene.add(this.sunsetSunMesh);
-
-    // 3D Galaxy Environment Group (Floating Starfield + Distant Ringed Planet + Blue Planet)
-    this.galaxyGroup = new THREE.Group();
-    this.galaxyGroup.visible = false;
-
-    const starCount = 800;
-    const starPos = new Float32Array(starCount * 3);
-    const starCol = new Float32Array(starCount * 3);
-    const palette = [
-      new THREE.Color(0xffffff),
-      new THREE.Color(0x93c5fd),
-      new THREE.Color(0xfef08a),
-      new THREE.Color(0xe879f9),
-      new THREE.Color(0x67e8f9)
-    ];
-    for (let i = 0; i < starCount; i++) {
-      const r = 13 + Math.random() * 34;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-      starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      starPos[i * 3 + 1] = r * Math.cos(phi) * 0.6 - 2;
-      starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
-      const col = palette[i % palette.length];
-      starCol[i * 3] = col.r; starCol[i * 3 + 1] = col.g; starCol[i * 3 + 2] = col.b;
-    }
-    const starGeo = new THREE.BufferGeometry();
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-    starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
-    const starMat = new THREE.PointsMaterial({
-      size: 0.36,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.95,
+    // High-resolution seamless 360° panoramic sky dome
+    this.skyMat = new THREE.MeshBasicMaterial({
+      map: this.skyTextures.day,
+      color: 0xffffff,
+      side: THREE.BackSide,
       fog: false
     });
-    this.starPoints = new THREE.Points(starGeo, starMat);
-    this.galaxyGroup.add(this.starPoints);
+    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(82, 48, 32), this.skyMat);
+    // Align u=0.5 (focal center of panorama) straight behind the board (-Z)
+    this.skyBaseYaw = Math.PI * 0.5;
+    this.skyDome.rotation.y = this.skyBaseYaw;
+    this.scene.add(this.skyDome);
 
-    // Distant Ringed Planet (Saturn-style) positioned visibly behind top-left of board!
-    const saturn = new THREE.Group();
-    saturn.position.set(-13.5, -1.5, -12.5);
-    saturn.add(new THREE.Mesh(
-      new THREE.SphereGeometry(2.1, 24, 20),
-      new THREE.MeshStandardMaterial({ color: 0xe7b97c, roughness: 0.5, metalness: 0.12, emissive: 0x5c3a18, emissiveIntensity: 0.45 })
-    ));
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(2.8, 4.6, 40),
-      new THREE.MeshBasicMaterial({ color: 0xfde68a, side: THREE.DoubleSide, transparent: true, opacity: 0.55, fog: false })
-    );
-    ring.rotation.x = Math.PI * 0.4;
-    ring.rotation.y = 0.32;
-    saturn.add(ring);
-    this.saturnMesh = saturn;
-    this.galaxyGroup.add(saturn);
+    // Crisp Circular Star-Flare Particles (NO square pixels!)
+    const sparkleTex = this.createSparkleTexture();
+    const count = 260;
+    const pos = new Float32Array(count * 3);
+    const col = new Float32Array(count * 3);
+    const palette = [
+      new THREE.Color(0xffffff),
+      new THREE.Color(0xbae6fd),
+      new THREE.Color(0xfef08a),
+      new THREE.Color(0xe879f9),
+      new THREE.Color(0x93c5fd)
+    ];
+    for (let i = 0; i < count; i++) {
+      const r = 13.5 + Math.random() * 28;
+      const theta = Math.random() * Math.PI * 2;
+      const y = (Math.random() - 0.35) * 20;
+      pos[i * 3] = Math.cos(theta) * r;
+      pos[i * 3 + 1] = y;
+      pos[i * 3 + 2] = Math.sin(theta) * r;
+      const c = palette[i % palette.length];
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    pGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    this.ambientSparklesMat = new THREE.PointsMaterial({
+      size: 0.55,
+      map: sparkleTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.32,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: false
+    });
+    this.ambientSparkles = new THREE.Points(pGeo, this.ambientSparklesMat);
+    this.scene.add(this.ambientSparkles);
 
-    // Distant Cyan-Blue Cosmic Planet visibly behind top-right of board!
-    const icePlanet = new THREE.Mesh(
-      new THREE.SphereGeometry(1.4, 20, 16),
-      new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4, emissive: 0x0369a1, emissiveIntensity: 0.65 })
-    );
-    icePlanet.position.set(14.5, -2.0, -11.5);
-    this.galaxyGroup.add(icePlanet);
-
-    // Subtle glowing cosmic aura ring beneath the floating board
-    const cosmicRing = new THREE.Mesh(
-      new THREE.RingGeometry(9.2, 12.2, 64),
-      new THREE.MeshBasicMaterial({ color: 0x818cf8, side: THREE.DoubleSide, transparent: true, opacity: 0.18, fog: false })
-    );
-    cosmicRing.rotation.x = -Math.PI / 2;
-    cosmicRing.position.y = -0.45;
-    this.galaxyGroup.add(cosmicRing);
-    this.scene.add(this.galaxyGroup);
-
-    // Drifting Soft 3D Clouds framing the floating board in Day & Sunset!
-    this.clouds = [];
-    this.cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, transparent: true, opacity: 0.88 });
-    for (let i = 0; i < 10; i++) {
-      const cg = new THREE.Group();
-      const s = 0.9 + (i % 3) * 0.32;
-      cg.add(new THREE.Mesh(new THREE.SphereGeometry(1.05 * s, 10, 8), this.cloudMat));
-      cg.add(new THREE.Mesh(new THREE.SphereGeometry(0.8 * s, 10, 8), this.cloudMat).translateX(0.95 * s).translateY(-0.12));
-      cg.add(new THREE.Mesh(new THREE.SphereGeometry(0.76 * s, 10, 8), this.cloudMat).translateX(-0.88 * s).translateY(-0.14));
-      cg.scale.set(1.3, 0.5, 0.92);
-      const ang = (i / 10) * Math.PI * 2;
-      const dist = 12.8 + (i % 3) * 3.8;
-      cg.position.set(Math.cos(ang) * dist, -2.8 + (i % 3) * 1.4, Math.sin(ang) * dist);
-      this.scene.add(cg);
-      this.clouds.push({ mesh: cg, speed: 0.014 + (i % 3) * 0.005, ang, dist });
+    // Animated Shooting Stars (Estrellas Fugaces) for Night & Galaxy modes!
+    this.shootingStars = [];
+    const streakGeo = new THREE.CylinderGeometry(0.004, 0.045, 2.8, 6);
+    streakGeo.rotateZ(Math.PI / 2);
+    for (let i = 0; i < 3; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: i === 1 ? 0xbae6fd : 0xfffbeb,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        fog: false
+      });
+      const mesh = new THREE.Mesh(streakGeo, mat);
+      this.scene.add(mesh);
+      this.shootingStars.push({
+        mesh,
+        mat,
+        timer: 1.5 + i * 3.2,
+        duration: 1.1,
+        start: new THREE.Vector3(),
+        dir: new THREE.Vector3()
+      });
     }
 
-    this.hemiLight = new THREE.HemisphereLight(0xf5faff, 0x8b7153, 0.82);
+    // Subtle cosmic aura under board in Galaxy mode only
+    this.cosmicAura = new THREE.Mesh(
+      new THREE.RingGeometry(8.8, 12.2, 64),
+      new THREE.MeshBasicMaterial({ color: 0x818cf8, side: THREE.DoubleSide, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })
+    );
+    this.cosmicAura.rotation.x = -Math.PI / 2;
+    this.cosmicAura.position.y = -0.38;
+    this.cosmicAura.visible = false;
+    this.scene.add(this.cosmicAura);
+
+    this.hemiLight = new THREE.HemisphereLight(0xf5faff, 0x8b7153, 0.85);
     this.scene.add(this.hemiLight);
 
     this.sunLight = new THREE.DirectionalLight(0xfff1d6, 2.05);
@@ -267,13 +284,6 @@ export class Monopoly3DScene {
     addNL(0xfb923c, -3.2, 1.8, 2.6);    // IES Gonzalo Nazareno
     addNL(0xfef08a, 3.2, 2.0, -3.2);    // Feria Noria
     addNL(0x38bdf8, -3.0, 1.6, -3.0);   // Parque de la Alquería
-
-    // Subtle compact floating pedestal ring right under the board (never hides the sky/galaxy!)
-    this.tableMat = new THREE.MeshStandardMaterial({ color: 0x2c1d13, roughness: 0.72, metalness: 0.12 });
-    this.tableMesh = new THREE.Mesh(new THREE.CylinderGeometry(8.2, 7.6, 0.25, 48), this.tableMat);
-    this.tableMesh.position.y = -0.5;
-    this.tableMesh.visible = false;
-    this.scene.add(this.tableMesh);
   }
 
   getTileTransform(tileId) {
@@ -625,67 +635,62 @@ export class Monopoly3DScene {
 
     this.skyMat.map = this.skyTextures[themeId] || this.skyTextures.day;
     this.skyMat.needsUpdate = true;
+    this.cosmicAura.visible = themeId === 'galaxy';
 
-    this.moonMesh.visible = themeId === 'night';
-    this.sunsetSunMesh.visible = isSunset;
-    this.galaxyGroup.visible = themeId === 'galaxy';
-    this.tableMesh.visible = false;
-
-    // Clouds visibility & tint
-    this.clouds.forEach(c => { c.mesh.visible = themeId !== 'galaxy'; });
-    if (isSunset) {
-      this.cloudMat.color.setHex(0xffcca3);
-      this.cloudMat.opacity = 0.82;
-    } else if (themeId === 'night') {
-      this.cloudMat.color.setHex(0x64748b);
-      this.cloudMat.opacity = 0.16;
-    } else {
-      this.cloudMat.color.setHex(0xffffff);
-      this.cloudMat.opacity = 0.85;
-    }
+    // Reset focal yaw neatly for each panorama so Saturn/Moon/Sun/Clouds sit center-stage!
+    this.skyBaseYaw = themeId === 'galaxy' ? Math.PI * 0.65
+      : themeId === 'night' ? Math.PI * 0.42
+      : themeId === 'sunset' ? Math.PI * 0.5
+      : Math.PI * 0.5;
+    this.skyDome.rotation.y = this.skyBaseYaw;
 
     if (themeId === 'galaxy') {
-      this.scene.fog = new THREE.FogExp2(0x060418, 0.005);
-      this.scene.environmentIntensity = 0.34;
+      this.scene.fog = new THREE.FogExp2(0x060418, 0.004);
+      this.scene.environmentIntensity = 0.35;
+      this.ambientSparklesMat.opacity = 0.9;
+      this.ambientSparklesMat.size = 0.58;
       this.hemiLight.color.setHex(0x818cf8);
       this.hemiLight.groundColor.setHex(0x1e1b4b);
       this.hemiLight.intensity = 0.72;
       this.sunLight.color.setHex(0xc4b5fd);
-      this.sunLight.intensity = 0.82;
+      this.sunLight.intensity = 0.85;
       this.sunLight.position.set(12, 22, 11);
       this.nightLights.forEach(l => l.intensity = 2.9);
       this.nightEmissives.forEach(e => e.mat.emissiveIntensity = e.night);
     } else if (themeId === 'night') {
-      this.tableMat.color.setHex(0x111722);
-      this.scene.fog = new THREE.FogExp2(0x0b1024, 0.011);
-      this.scene.environmentIntensity = 0.25;
+      this.scene.fog = new THREE.FogExp2(0x081026, 0.006);
+      this.scene.environmentIntensity = 0.28;
+      this.ambientSparklesMat.opacity = 0.72;
+      this.ambientSparklesMat.size = 0.46;
       this.hemiLight.color.setHex(0x3b4d8c);
       this.hemiLight.groundColor.setHex(0x111827);
-      this.hemiLight.intensity = 0.55;
+      this.hemiLight.intensity = 0.58;
       this.sunLight.color.setHex(0x93c5fd);
-      this.sunLight.intensity = 0.58;
+      this.sunLight.intensity = 0.62;
       this.sunLight.position.set(12, 22, 11);
-      this.nightLights.forEach(l => l.intensity = 2.6);
+      this.nightLights.forEach(l => l.intensity = 2.7);
       this.nightEmissives.forEach(e => e.mat.emissiveIntensity = e.night);
     } else if (isSunset) {
-      this.tableMat.color.setHex(0x3d2217);
-      this.scene.fog = new THREE.FogExp2(0xe6986c, 0.006);
-      this.scene.environmentIntensity = 0.52;
+      this.scene.fog = new THREE.FogExp2(0xd9835b, 0.004);
+      this.scene.environmentIntensity = 0.54;
+      this.ambientSparklesMat.opacity = 0.42;
+      this.ambientSparklesMat.size = 0.42;
       this.hemiLight.color.setHex(0xffd29d);
       this.hemiLight.groundColor.setHex(0x6b3a2e);
-      this.hemiLight.intensity = 0.85;
+      this.hemiLight.intensity = 0.86;
       this.sunLight.color.setHex(0xffa952);
-      this.sunLight.intensity = 1.9;
-      this.sunLight.position.set(-15, 13, -14);
+      this.sunLight.intensity = 1.92;
+      this.sunLight.position.set(-14, 13, -14);
       this.nightLights.forEach(l => l.intensity = 1.0);
       this.nightEmissives.forEach(e => e.mat.emissiveIntensity = (e.day + e.night) * 0.48);
     } else {
-      this.tableMat.color.setHex(0x2c1d13);
-      this.scene.fog = new THREE.FogExp2(0xd8e8f5, 0.0055);
-      this.scene.environmentIntensity = 0.58;
+      this.scene.fog = new THREE.FogExp2(0xcde5f7, 0.004);
+      this.scene.environmentIntensity = 0.6;
+      this.ambientSparklesMat.opacity = 0.22;
+      this.ambientSparklesMat.size = 0.35;
       this.hemiLight.color.setHex(0xf5faff);
       this.hemiLight.groundColor.setHex(0x8b7153);
-      this.hemiLight.intensity = 0.82;
+      this.hemiLight.intensity = 0.85;
       this.sunLight.color.setHex(0xfff1d6);
       this.sunLight.intensity = 2.05;
       this.sunLight.position.set(12, 22, 11);
@@ -838,18 +843,34 @@ export class Monopoly3DScene {
 
     for (const cb of this.animatedCallbacks) cb(t, this.isNight);
 
-    this.clouds.forEach((c) => {
-      if (!c.mesh.visible) return;
-      const a = c.ang + t * c.speed;
-      c.mesh.position.x = Math.cos(a) * c.dist;
-      c.mesh.position.z = Math.sin(a) * c.dist;
-    });
+    // Gentle atmospheric drift + twinkling circular sparkles
+    this.skyDome.rotation.y = this.skyBaseYaw + t * (this.theme === 'galaxy' ? 0.008 : 0.003);
+    this.ambientSparkles.rotation.y = t * 0.016;
 
-    if (this.galaxyGroup.visible) {
-      this.starPoints.rotation.y = t * 0.018;
-      this.skyDome.rotation.y = t * 0.008;
-      this.saturnMesh.rotation.y = t * 0.14;
-    }
+    // Shooting stars (estrellas fugaces) in Night & Galaxy modes
+    const showMeteors = this.theme === 'galaxy' || this.theme === 'night';
+    this.shootingStars.forEach((s) => {
+      if (!showMeteors) { s.mat.opacity = 0; return; }
+      s.timer -= dt;
+      if (s.timer <= 0) {
+        const ang = (Math.random() - 0.5) * 1.8;
+        s.start.set(Math.sin(ang) * 26, 6 + Math.random() * 14, -22 - Math.random() * 16);
+        s.dir.set(14 + Math.random() * 8, -4 - Math.random() * 4, (Math.random() - 0.5) * 4);
+        s.mesh.position.copy(s.start);
+        s.mesh.lookAt(s.start.clone().add(s.dir));
+        s.mesh.rotateY(Math.PI / 2);
+        s.timer = 4.5 + Math.random() * 5.5;
+        s.age = 0;
+      }
+      if (s.age !== undefined && s.age < s.duration) {
+        s.age += dt;
+        const u = s.age / s.duration;
+        s.mesh.position.copy(s.start).addScaledVector(s.dir, u);
+        s.mat.opacity = Math.sin(u * Math.PI) * 0.92;
+      } else {
+        s.mat.opacity = 0;
+      }
+    });
 
     Object.values(this.tokenMeshes).forEach(g => {
       g.children.forEach(c => { if (c.userData.spin) c.rotation.y = t * 2.2; });
