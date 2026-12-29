@@ -8,9 +8,10 @@ import {
   TOKEN_CATALOG
 } from './data.js';
 import { Monopoly3DScene } from './scene3d.js';
+import { ICONS, renderTokenIcon, renderDieSvg } from './icons.js';
 
 // =========================================================
-// WEB AUDIO SYNTH (Realistic Dice Clack, School Bell, Club Bass, Cash)
+// WEB AUDIO SYNTH (Dice Clack, School Bell, Club Bass, Cash)
 // =========================================================
 let soundEnabled = true;
 let audioCtx = null;
@@ -63,26 +64,30 @@ function playClubSound() {
   playTone(440, 0.12, 'triangle', 0.06, 0.18);
 }
 function playSchoolBellSound() {
-  // IES Gonzalo Nazareno detention bell!
   for (let i = 0; i < 6; i++) {
     playTone(i % 2 === 0 ? 1180 : 1040, 0.07, 'square', 0.045, i * 0.07);
   }
 }
 
 // =========================================================
-// GAME STATE & SETUP
+// GAME STATE & SETUP CONFIG
 // =========================================================
 let scene3d = null;
 let state = null;
 let drawerOpen = false;
+let historyOpen = false;
+let tradeDraft = null;
+
+const GROUP_ORDER = ['brown', 'skyblue', 'pink', 'orange', 'red', 'yellow', 'green', 'darkblue', 'station', 'utility'];
 
 const setupConfig = {
   count: 3,
+  startMoney: 1500,
   players: [
     { name: 'Tú', isBot: false, tokenIdx: 0 },
-    { name: 'Carmen (Bot)', isBot: true, tokenIdx: 1 },
-    { name: 'Manolo (Bot)', isBot: true, tokenIdx: 2 },
-    { name: 'Lucía (Bot)', isBot: true, tokenIdx: 3 }
+    { name: 'Carmen', isBot: true, tokenIdx: 1 },
+    { name: 'Manolo', isBot: true, tokenIdx: 2 },
+    { name: 'Lucía', isBot: true, tokenIdx: 3 }
   ]
 };
 
@@ -96,6 +101,10 @@ function shuffle(arr) {
 
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+function fmtMoney(n) {
+  return `${Math.round(n).toLocaleString('es-ES')} €`;
 }
 
 function createInitialState(playersCfg, startMoney, freeParkingPot) {
@@ -113,7 +122,8 @@ function createInitialState(playersCfg, startMoney, freeParkingPot) {
       name: p.name.trim() || `Jugador ${idx + 1}`,
       isBot: p.isBot,
       tokenIdx: p.tokenIdx,
-      emoji: tk.emoji,
+      tokenId: tk.id,
+      tokenLabel: tk.label,
       color: tk.color,
       hex: tk.hex,
       money: startMoney,
@@ -143,7 +153,12 @@ function createInitialState(playersCfg, startMoney, freeParkingPot) {
 }
 
 function currentPlayer() { return state.players[state.turnIndex]; }
-function getOwnedTileIds(pid) { return Object.keys(state.props).map(Number).filter(id => state.props[id].owner === pid); }
+function getOwnedTileIds(pid) {
+  return Object.keys(state.props)
+    .map(Number)
+    .filter(id => state.props[id].owner === pid)
+    .sort((a, b) => a - b);
+}
 function getGroupTiles(group) { return TILES.filter(t => t.group === group); }
 function ownsFullGroup(pid, group) { const ts = getGroupTiles(group); return ts.length > 0 && ts.every(t => state.props[t.id].owner === pid); }
 function groupHasAnyMortgage(group) { return getGroupTiles(group).some(t => state.props[t.id].mortgaged); }
@@ -191,8 +206,8 @@ function canMortgage(pid, tileId) {
   return true;
 }
 
-function addLog(icon, html) {
-  state.log.unshift({ icon, html });
+function addLog(tag, html) {
+  state.log.unshift({ tag, html });
   if (state.log.length > 70) state.log.pop();
 }
 
@@ -201,8 +216,79 @@ function setBanner(html) {
 }
 
 // =========================================================
-// RENDER HUD + SYNC 3D
+// RENDER MONOPOLY PLUS HUD + SYNC 3D
 // =========================================================
+function renderPlayerPlate(p) {
+  const active = p.id === state.turnIndex && !p.bankrupt;
+  const owned = getOwnedTileIds(p.id);
+  const sortedOwned = [...owned].sort((a, b) => {
+    const ga = GROUP_ORDER.indexOf(TILES[a].group);
+    const gb = GROUP_ORDER.indexOf(TILES[b].group);
+    return ga !== gb ? ga - gb : a - b;
+  });
+
+  const pipsHtml = sortedOwned.length
+    ? sortedOwned.map(id => {
+        const t = TILES[id];
+        const info = state.props[id];
+        const g = GROUP_COLORS[t.group];
+        const cls = [
+          'mp-deed-pip',
+          info.mortgaged ? 'mortgaged' : '',
+          info.houses === 5 ? 'has-hotel' : info.houses > 0 ? 'has-houses' : ''
+        ].filter(Boolean).join(' ');
+        return `<span class="${cls}" style="background:${g.bg}" title="${escapeHtml(t.name)}"></span>`;
+      }).join('')
+    : `<span class="mp-deed-empty">Sin propiedades</span>`;
+
+  const jailCardPip = p.jailCards > 0
+    ? `<span class="mp-jail-card-pip" title="Justificante de Jefatura">Justif. ×${p.jailCards}</span>`
+    : '';
+
+  const cur = currentPlayer();
+  const canQuickTrade = !cur.isBot && !p.bankrupt && p.id !== cur.id && state.phase !== 'MOVING' && state.phase !== 'GAME_OVER';
+  const clickAttr = p.id === cur.id && !cur.isBot
+    ? `onclick="window.app.openProps()"`
+    : canQuickTrade
+      ? `onclick="window.app.openTrade(${p.id})"`
+      : '';
+  const titleHint = p.id === cur.id && !cur.isBot
+    ? 'Ver tus propiedades'
+    : canQuickTrade
+      ? `Negociar con ${escapeHtml(p.name)}`
+      : '';
+
+  return `
+    <div class="mp-player-card ${active ? 'active' : ''} ${p.bankrupt ? 'bankrupt' : ''}" ${clickAttr} title="${titleHint}">
+      <div class="mp-player-inner">
+        <div class="mp-player-stripe" style="background:${p.color}"></div>
+        <div class="mp-player-body">
+          <div class="mp-player-top">
+            <div class="mp-token-medallion" style="background:${p.color}">
+              ${renderTokenIcon(p.tokenId)}
+            </div>
+            <div class="mp-player-meta">
+              <div class="mp-player-name-row">
+                <span class="mp-player-name">${escapeHtml(p.name)}</span>
+                ${active ? '<span class="mp-badge-turn">Turno</span>' : ''}
+                ${p.isBot && !active ? '<span class="mp-badge-cpu">CPU</span>' : ''}
+                ${p.inJail ? '<span class="mp-badge-jail">IES</span>' : ''}
+                ${p.bankrupt ? '<span class="mp-badge-turn">KO</span>' : ''}
+              </div>
+              <div class="mp-player-loc">${escapeHtml(TILES[p.pos].name)}</div>
+            </div>
+            <div class="mp-player-cash">${fmtMoney(p.money)}</div>
+          </div>
+          <div class="mp-deed-strip">
+            ${pipsHtml}
+            ${jailCardPip}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderAll() {
   if (!state) return;
   const cur = currentPlayer();
@@ -217,86 +303,74 @@ function renderAll() {
   const potEl = document.getElementById('hud-pot');
   if (state.freeParkingPot) {
     potEl.classList.remove('hidden');
-    potEl.textContent = `🌳 Bote Alquería: ${state.pot}€`;
+    potEl.innerHTML = `${ICONS.park} <span>Alquería · ${fmtMoney(state.pot)}</span>`;
   } else {
     potEl.classList.add('hidden');
   }
 
-  // Dice readout pill
-  document.getElementById('hud-dice').textContent = `🎲 ${state.dice[0]} + ${state.dice[1]}`;
+  // Crisp SVG Dice pill
+  document.getElementById('hud-dice').innerHTML = `
+    ${renderDieSvg(state.dice[0])}
+    ${renderDieSvg(state.dice[1])}
+    <span style="margin-left:2px;">= ${state.dice[0] + state.dice[1]}</span>
+  `;
 
-  // Players strip & drawer list
-  const playersHtml = state.players.map(p => {
-    const active = p.id === state.turnIndex && !p.bankrupt;
-    const owned = getOwnedTileIds(p.id);
-    const st = owned.filter(id => TILES[id].type === 'station').length;
-    return `
-      <div class="p-2.5 rounded-xl border transition ${active ? 'border-amber-400 bg-white/15 shadow-lg' : 'border-white/10 bg-black/35'} ${p.bankrupt ? 'opacity-40' : ''}">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-7 h-7 rounded-full flex items-center justify-center text-sm shadow shrink-0" style="background:${p.color}">${p.emoji}</span>
-            <div class="min-w-0">
-              <div class="text-xs font-extrabold text-white truncate flex items-center gap-1">
-                <span>${escapeHtml(p.name)}</span>
-                ${p.inJail ? '<span class="px-1.5 rounded bg-orange-500/80 text-[10px]">🏫 IES</span>' : ''}
-                ${p.bankrupt ? '<span class="px-1.5 rounded bg-red-600 text-[10px]">KO</span>' : ''}
-              </div>
-              <div class="text-[11px] text-slate-300 truncate">
-                📍 ${TILES[p.pos].name} · ${owned.length} prop. ${st ? `· 🪩${st}/3` : ''}
-              </div>
-            </div>
-          </div>
-          <div class="text-sm font-black text-amber-300 tabular-nums shrink-0">${p.money}€</div>
-        </div>
-      </div>
-    `;
-  }).join('');
-
+  // Player Plates Rail & Mobile Sheet
+  const playersHtml = state.players.map(renderPlayerPlate).join('');
   document.getElementById('players-list-desktop').innerHTML = playersHtml;
   document.getElementById('players-list-mobile').innerHTML = playersHtml;
 
-  // Compact active player pill in bottom bar
+  // Compact active player chip in bottom dock
   document.getElementById('active-player-chip').innerHTML = `
-    <span class="w-6 h-6 rounded-full inline-flex items-center justify-center text-xs" style="background:${cur.color}">${cur.emoji}</span>
-    <span class="font-extrabold text-white truncate max-w-[115px] sm:max-w-[160px]">${escapeHtml(cur.name)}</span>
-    <span class="font-black text-amber-300 tabular-nums">${cur.money}€</span>
+    <div class="mp-token-medallion" style="background:${cur.color}">
+      ${renderTokenIcon(cur.tokenId)}
+    </div>
+    <span class="mp-active-chip-name">${escapeHtml(cur.name)}</span>
+    <span class="mp-active-chip-cash">${fmtMoney(cur.money)}</span>
   `;
+
+  // Owned count badge on Properties button
+  const curOwned = getOwnedTileIds(cur.id).length;
+  const propsCountEl = document.getElementById('btn-props-count');
+  if (propsCountEl) propsCountEl.textContent = String(curOwned);
 
   // Action buttons
   const isHumanTurn = !cur.isBot && !cur.bankrupt && state.phase !== 'GAME_OVER';
   const btnRoll = document.getElementById('btn-roll');
+  const btnRollLabel = document.getElementById('btn-roll-label');
   const btnEnd = document.getElementById('btn-end-turn');
   btnRoll.classList.toggle('hidden', !(isHumanTurn && state.phase === 'PRE_ROLL'));
-  btnRoll.textContent = cur.inJail ? '🎲 Dobles (Salir)' : '🎲 Tirar dados';
+  btnRollLabel.textContent = cur.inJail ? 'Tirar dobles' : 'Tirar dados';
   btnEnd.classList.toggle('hidden', !(isHumanTurn && state.phase === 'POST_ROLL'));
 
-  // Jail quick controls
+  const canInteract = isHumanTurn && state.phase !== 'MOVING';
+  document.getElementById('btn-props').disabled = !canInteract;
+  document.getElementById('btn-trade').disabled = !canInteract;
+
+  // Jail contextual bar
   const jailBar = document.getElementById('jail-bar');
   const showJail = isHumanTurn && state.phase === 'PRE_ROLL' && cur.inJail;
   jailBar.classList.toggle('hidden', !showJail);
   if (showJail) {
-    document.getElementById('jail-status-txt').textContent = `🏫 IES Gonzalo Nazareno (Intento ${cur.jailTurns + 1}/3)`;
-    const btnPay = document.getElementById('btn-jail-pay');
-    btnPay.disabled = cur.money < 50;
-    btnPay.classList.toggle('opacity-45', cur.money < 50);
+    document.getElementById('jail-status-txt').innerHTML = `${ICONS.jail} <span>IES Gonzalo Nazareno · Intento ${cur.jailTurns + 1} de 3</span>`;
+    document.getElementById('btn-jail-pay').disabled = cur.money < 50;
     document.getElementById('btn-jail-card').classList.toggle('hidden', cur.jailCards <= 0);
   }
 
-  // Debt quick controls
+  // Debt contextual bar
   const debtBar = document.getElementById('debt-bar');
   const showDebt = isHumanTurn && state.phase === 'DEBT' && state.pendingDebt;
   debtBar.classList.toggle('hidden', !showDebt);
   if (showDebt) {
-    document.getElementById('debt-txt').textContent = `⚠️ Debes ${state.pendingDebt.amount}€ (${state.pendingDebt.reason})`;
-    const btnPayDebt = document.getElementById('btn-pay-debt');
-    btnPayDebt.disabled = cur.money < state.pendingDebt.amount;
-    btnPayDebt.classList.toggle('opacity-45', cur.money < state.pendingDebt.amount);
+    document.getElementById('debt-txt').innerHTML = `${ICONS.warning} <span>Deuda pendiente: ${fmtMoney(state.pendingDebt.amount)} (${escapeHtml(state.pendingDebt.reason)})</span>`;
+    document.getElementById('btn-pay-debt').disabled = cur.money < state.pendingDebt.amount;
   }
 
-  // Logs
-  const logHtml = state.log.slice(0, 40).map(e => `
-    <div class="px-2.5 py-1.5 rounded-lg bg-black/35 border border-white/10 text-slate-200 text-xs">
-      <span class="mr-1">${e.icon}</span><span>${e.html}</span>
+  // History log
+  const logHtml = state.log.slice(0, 45).map(e => `
+    <div class="mp-log-row">
+      <strong style="font-size:10px;text-transform:uppercase;color:#dc1f26;letter-spacing:0.05em;margin-right:6px;">${e.tag}</strong>
+      <span>${e.html}</span>
     </div>
   `).join('');
   document.getElementById('event-log-desktop').innerHTML = logHtml;
@@ -320,7 +394,7 @@ function performRoll() {
   const d2 = 1 + Math.floor(Math.random() * 6);
   state.dice = [d1, d2];
   renderAll();
-  setBanner(`${p.emoji} <b>${escapeHtml(p.name)}</b> lanza los dados 3D...`);
+  setBanner(`<b>${escapeHtml(p.name)}</b> lanza los dados...`);
   playDiceSound();
 
   scene3d.rollDice3D(d1, d2, () => {
@@ -338,8 +412,8 @@ function resolveDiceRoll(d1, d2) {
       p.inJail = false;
       p.jailTurns = 0;
       state.doublesCount = 0;
-      addLog('🎓', `<b>${escapeHtml(p.name)}</b> saca dobles (${d1}+${d2}) y sale libre del <b>IES Gonzalo Nazareno</b>.`);
-      setBanner(`🎓 ¡Dobles (${d1}+${d2})! Sales libre del Gonzalo Nazareno.`);
+      addLog('IES', `<b>${escapeHtml(p.name)}</b> saca dobles (${d1}+${d2}) y sale libre del <b>IES Gonzalo Nazareno</b>.`);
+      setBanner(`¡Dobles (${d1}+${d2})! <b>${escapeHtml(p.name)}</b> sale del Gonzalo Nazareno.`);
       animateSteps3D(p, total, false);
       return;
     } else {
@@ -347,14 +421,14 @@ function resolveDiceRoll(d1, d2) {
       if (p.jailTurns >= 3) {
         p.inJail = false;
         p.jailTurns = 0;
-        addLog('🏫', `<b>${escapeHtml(p.name)}</b> cumple 3 turnos en el Gonzalo Nazareno, paga 50€ y sale (${d1}+${d2}).`);
+        addLog('IES', `<b>${escapeHtml(p.name)}</b> cumple 3 turnos en el Gonzalo Nazareno, paga 50 € y sale (${d1}+${d2}).`);
         chargePlayer(p, 50, null, 'Fianza del Gonzalo Nazareno', () => {
           if (!p.bankrupt) animateSteps3D(p, total, false);
         });
         return;
       } else {
-        addLog('🏫', `<b>${escapeHtml(p.name)}</b> saca ${d1}+${d2} y sigue castigado en el <b>Gonzalo Nazareno</b> (${p.jailTurns}/3).`);
-        setBanner(`🏫 ${d1}+${d2}: sigues en el Gonzalo Nazareno.`);
+        addLog('IES', `<b>${escapeHtml(p.name)}</b> saca ${d1}+${d2} y continúa en el <b>Gonzalo Nazareno</b> (${p.jailTurns}/3).`);
+        setBanner(`${d1}+${d2}: <b>${escapeHtml(p.name)}</b> sigue en Jefatura.`);
         state.phase = 'POST_ROLL';
         renderAll();
         scheduleBotContinue();
@@ -366,7 +440,7 @@ function resolveDiceRoll(d1, d2) {
   if (isDoubles) {
     state.doublesCount++;
     if (state.doublesCount >= 3) {
-      addLog('🚨', `<b>${escapeHtml(p.name)}</b> saca 3 dobles seguidos. ¡Directo al <b>IES Gonzalo Nazareno</b>!`);
+      addLog('IES', `<b>${escapeHtml(p.name)}</b> saca 3 dobles seguidos. Directo al <b>IES Gonzalo Nazareno</b>.`);
       sendToJail(p);
       state.phase = 'POST_ROLL';
       renderAll();
@@ -377,8 +451,8 @@ function resolveDiceRoll(d1, d2) {
     state.doublesCount = 0;
   }
 
-  addLog('🎲', `<b>${escapeHtml(p.name)}</b> saca <b>${d1} + ${d2} = ${total}</b>${isDoubles ? ' (¡Dobles!)' : ''}.`);
-  setBanner(`${p.emoji} <b>${escapeHtml(p.name)}</b> avanza ${total} casillas...`);
+  addLog('DADOS', `<b>${escapeHtml(p.name)}</b> saca <b>${d1} + ${d2} = ${total}</b>${isDoubles ? ' (Dobles)' : ''}.`);
+  setBanner(`<b>${escapeHtml(p.name)}</b> avanza ${total} casillas...`);
   animateSteps3D(p, total, isDoubles);
 }
 
@@ -397,7 +471,7 @@ function animateSteps3D(player, steps, grantExtraRoll) {
       playCashSound();
       const tr = scene3d.getTileTransform(0);
       scene3d.spawnBurst(new THREE.Vector3(tr.x, 0.7, tr.z), 0xfacc15, 22);
-      addLog('🏛️', `<b>${escapeHtml(player.name)}</b> pasa por la Plaza de la Constitución y cobra <b>+200€</b>.`);
+      addLog('SALIDA', `<b>${escapeHtml(player.name)}</b> pasa por la Plaza de la Constitución y cobra <b>+200 €</b>.`);
     }
     const slotIdx = state.players.filter(o => !o.bankrupt && o.id !== player.id && o.pos === player.pos && !o.inJail).length;
     scene3d.animateTokenStep(player.id, player.pos, false, slotIdx, () => {
@@ -412,7 +486,7 @@ function moveDirectlyTo(player, targetId, passGoBonus = true, grantExtraRoll = f
   if (passGoBonus && targetId < player.pos) {
     player.money += 200;
     playCashSound();
-    addLog('🏛️', `<b>${escapeHtml(player.name)}</b> pasa por la Salida y cobra <b>+200€</b>.`);
+    addLog('SALIDA', `<b>${escapeHtml(player.name)}</b> pasa por la Salida y cobra <b>+200 €</b>.`);
   }
   player.pos = targetId;
   scene3d.animateTokenStep(player.id, targetId, false, 0, () => {
@@ -427,7 +501,7 @@ function sendToJail(player) {
   player.inJail = true;
   player.jailTurns = 0;
   state.doublesCount = 0;
-  setBanner(`🏫 ¡Suena el timbre! <b>${escapeHtml(player.name)}</b> va directo al IES Gonzalo Nazareno.`);
+  setBanner(`Suena el timbre: <b>${escapeHtml(player.name)}</b> va directo al IES Gonzalo Nazareno.`);
   scene3d.animateTokenStep(player.id, 10, true, 0, () => {
     const tr = scene3d.getTileTransform(10);
     scene3d.spawnBurst(new THREE.Vector3(tr.x, 0.9, tr.z), 0xf97316, 18);
@@ -441,7 +515,7 @@ function finishActionPhase(grantExtraRoll) {
   if (p.bankrupt) { endTurn(); return; }
   if (grantExtraRoll && !p.inJail) {
     state.phase = 'PRE_ROLL';
-    setBanner(`🎲 ¡Dobles! <b>${escapeHtml(p.name)}</b> vuelve a tirar.`);
+    setBanner(`¡Dobles! <b>${escapeHtml(p.name)}</b> tira de nuevo.`);
     renderAll();
     if (p.isBot) setTimeout(() => runBotTurn(), 700);
   } else {
@@ -455,7 +529,7 @@ function handleLanding(player, grantExtraRoll) {
   const tile = TILES[player.pos];
   const diceTotal = state.dice[0] + state.dice[1];
   state.phase = 'ACTION';
-  setBanner(`${player.emoji} <b>${escapeHtml(player.name)}</b> llega a <b>${tile.name}</b>.`);
+  setBanner(`<b>${escapeHtml(player.name)}</b> cae en <b>${escapeHtml(tile.name)}</b>`);
   if (scene3d.cameraMode === 'auto') scene3d.focusCameraOnTile(tile.id);
   renderAll();
 
@@ -463,12 +537,12 @@ function handleLanding(player, grantExtraRoll) {
 
   if (tile.type === 'go') { finishActionPhase(grantExtraRoll); return; }
   if (tile.type === 'jail') {
-    addLog('🏫', `<b>${escapeHtml(player.name)}</b> está solo de visita en el IES Gonzalo Nazareno.`);
+    addLog('VISITA', `<b>${escapeHtml(player.name)}</b> está solo de visita en el IES Gonzalo Nazareno.`);
     finishActionPhase(grantExtraRoll);
     return;
   }
   if (tile.type === 'gojail') {
-    addLog('🚨', `<b>${escapeHtml(player.name)}</b> cae en ¡Al Gonzalo Nazareno! Directo a Jefatura.`);
+    addLog('IES', `<b>${escapeHtml(player.name)}</b> cae en ¡Al Gonzalo Nazareno! Directo a Jefatura.`);
     sendToJail(player);
     finishActionPhase(false);
     return;
@@ -481,10 +555,10 @@ function handleLanding(player, grantExtraRoll) {
       playCashSound();
       const tr = scene3d.getTileTransform(20);
       scene3d.spawnBurst(new THREE.Vector3(tr.x, 0.9, tr.z), 0x84cc16, 26);
-      addLog('🌳', `<b>${escapeHtml(player.name)}</b> se lleva el bote del Parque de la Alquería: <b>+${won}€</b>.`);
-      setBanner(`🌳 ¡Bote del Parque de la Alquería! +${won}€`);
+      addLog('BOTE', `<b>${escapeHtml(player.name)}</b> recoge el bote del Parque de la Alquería: <b>+${fmtMoney(won)}</b>.`);
+      setBanner(`Bote del Parque de la Alquería: <b>+${fmtMoney(won)}</b> para ${escapeHtml(player.name)}`);
     } else {
-      addLog('🌳', `<b>${escapeHtml(player.name)}</b> pasea por el Parque de la Alquería.`);
+      addLog('PARQUE', `<b>${escapeHtml(player.name)}</b> descansa en el Parque de la Alquería.`);
     }
     finishActionPhase(grantExtraRoll);
     return;
@@ -494,13 +568,13 @@ function handleLanding(player, grantExtraRoll) {
     playCashSound();
     const tr = scene3d.getTileTransform(35);
     scene3d.spawnBurst(new THREE.Vector3(tr.x, 0.9, tr.z), 0xf43f5e, 24);
-    addLog('🌸', `<b>${escapeHtml(player.name)}</b> celebra la <b>Romería de Valme</b> y cobra <b>+${tile.bonus}€</b>.`);
-    setBanner(`🌸 ¡Viva la Romería de Valme! +${tile.bonus}€`);
+    addLog('VALME', `<b>${escapeHtml(player.name)}</b> celebra la <b>Romería de Valme</b> y cobra <b>+${fmtMoney(tile.bonus)}</b>.`);
+    setBanner(`Romería de Valme: <b>+${fmtMoney(tile.bonus)}</b> para ${escapeHtml(player.name)}`);
     finishActionPhase(grantExtraRoll);
     return;
   }
   if (tile.type === 'tax') {
-    addLog('💸', `<b>${escapeHtml(player.name)}</b> paga <b>${tile.amount}€</b> por ${tile.name}.`);
+    addLog('TASA', `<b>${escapeHtml(player.name)}</b> paga <b>${fmtMoney(tile.amount)}</b> por ${tile.name}.`);
     chargePlayer(player, tile.amount, null, tile.name, () => finishActionPhase(grantExtraRoll));
     return;
   }
@@ -514,17 +588,17 @@ function handleLanding(player, grantExtraRoll) {
     if (player.isBot) botDecidePurchase(player, tile, grantExtraRoll);
     else showBuyModal(player, tile, grantExtraRoll);
   } else if (info.owner === player.id) {
-    addLog('🏠', `<b>${escapeHtml(player.name)}</b> pasa por su propiedad (${tile.name}).`);
+    addLog('PROPIA', `<b>${escapeHtml(player.name)}</b> pasa por su propiedad (${tile.name}).`);
     finishActionPhase(grantExtraRoll);
   } else if (info.mortgaged) {
-    addLog('📄', `${tile.name} está hipotecada. <b>${escapeHtml(player.name)}</b> no paga.`);
+    addLog('HIPOT.', `${tile.name} está hipotecada. <b>${escapeHtml(player.name)}</b> no paga alquiler.`);
     finishActionPhase(grantExtraRoll);
   } else {
     const owner = state.players[info.owner];
     const rent = calculateRent(tile, diceTotal);
     const note = tile.type === 'station' ? ` (${countOwnedStations(owner.id)}/3 estaciones)` : '';
-    addLog('💶', `<b>${escapeHtml(player.name)}</b> paga <b>${rent}€</b> a <b>${escapeHtml(owner.name)}</b> por ${tile.name}${note}.`);
-    setBanner(`💶 Alquiler en ${tile.name}: <b>${rent}€</b> para ${escapeHtml(owner.name)}`);
+    addLog('ALQUILER', `<b>${escapeHtml(player.name)}</b> paga <b>${fmtMoney(rent)}</b> a <b>${escapeHtml(owner.name)}</b> por ${tile.name}${note}.`);
+    setBanner(`Alquiler en ${tile.name}: <b>${fmtMoney(rent)}</b> para ${escapeHtml(owner.name)}`);
     chargePlayer(player, rent, owner.id, `Alquiler de ${tile.name}`, () => finishActionPhase(grantExtraRoll));
   }
 }
@@ -559,7 +633,7 @@ function chargePlayer(player, amount, creditorId, reason, onResolved) {
   } else {
     state.phase = 'DEBT';
     state.pendingDebt = { amount, creditorId, reason, onResolved };
-    setBanner(`⚠️ Te faltan ${amount - player.money}€ para pagar <b>${reason}</b>.`);
+    setBanner(`Faltan ${fmtMoney(amount - player.money)} para pagar <b>${escapeHtml(reason)}</b>.`);
     renderAll();
   }
 }
@@ -575,7 +649,7 @@ function retryPayDebt() {
   else if (state.freeParkingPot) state.pot += debt.amount;
   const cb = debt.onResolved;
   state.pendingDebt = null;
-  addLog('✅', `<b>${escapeHtml(p.name)}</b> salda su deuda de ${debt.amount}€.`);
+  addLog('PAGO', `<b>${escapeHtml(p.name)}</b> salda su deuda de ${fmtMoney(debt.amount)}.`);
   renderAll();
   if (cb) cb();
 }
@@ -599,10 +673,10 @@ function executeBankruptcy(player, creditorId) {
     cred.money += cash;
     cred.jailCards += player.jailCards;
     getOwnedTileIds(player.id).forEach(id => { state.props[id].owner = creditorId; state.props[id].houses = 0; });
-    addLog('💀', `<b>${escapeHtml(player.name)}</b> cae en <b>bancarrota</b>. Sus bienes pasan a <b>${escapeHtml(cred.name)}</b>.`);
+    addLog('KO', `<b>${escapeHtml(player.name)}</b> cae en <b>bancarrota</b>. Sus bienes pasan a <b>${escapeHtml(cred.name)}</b>.`);
   } else {
     getOwnedTileIds(player.id).forEach(id => { state.props[id] = { owner: null, houses: 0, mortgaged: false }; });
-    addLog('💀', `<b>${escapeHtml(player.name)}</b> cae en <b>bancarrota</b>.`);
+    addLog('KO', `<b>${escapeHtml(player.name)}</b> cae en <b>bancarrota</b>.`);
   }
   player.jailCards = 0;
 }
@@ -615,13 +689,23 @@ function checkVictory() {
     playCashSound();
     scene3d.celebrateVictory();
     document.getElementById('victory-content').innerHTML = `
-      <div class="text-5xl">${w.emoji}</div>
-      <div class="text-xs font-black uppercase tracking-widest text-amber-400">¡Victoria Nazarena!</div>
-      <h2 class="text-2xl font-black text-white">${escapeHtml(w.name)} domina Dos Hermanas</h2>
-      <p class="text-xs text-slate-300">Termina con <b>${w.money}€</b> y <b>${getOwnedTileIds(w.id).length} propiedades</b> en ${state.turnNumber} rondas.</p>
-      <button onclick="document.getElementById('victory-modal').classList.add('hidden'); window.app.openSetup();" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-sm cursor-pointer">
-        Jugar otra partida 3D
-      </button>
+      <div class="mp-modal-head mp-modal-head-red" style="justify-content:center;">
+        <h2 class="mp-modal-title">${ICONS.trophy} <span>¡Victoria Nazarena!</span></h2>
+      </div>
+      <div class="mp-victory-box">
+        <div class="mp-victory-crown" style="background:${w.color}">
+          ${renderTokenIcon(w.tokenId)}
+        </div>
+        <div style="font-family:var(--font-cond);font-size:26px;font-weight:700;text-transform:uppercase;color:#16202c;">
+          ${escapeHtml(w.name)} domina Dos Hermanas
+        </div>
+        <div style="font-size:13px;font-weight:600;color:#5a6878;">
+          Termina con <b style="color:#0e6f32;">${fmtMoney(w.money)}</b> y <b>${getOwnedTileIds(w.id).length} propiedades</b> en ${state.turnNumber} rondas.
+        </div>
+        <button onclick="document.getElementById('victory-modal').classList.add('hidden'); window.app.openSetup();" class="mp-btn mp-btn-green" style="width:100%;margin-top:6px;">
+          Jugar otra partida
+        </button>
+      </div>
     `;
     document.getElementById('victory-modal').classList.remove('hidden');
     return true;
@@ -630,7 +714,7 @@ function checkVictory() {
 }
 
 // =========================================================
-// JAIL, CARDS & BUY MODAL
+// JAIL, CARDS & AUTHENTIC MONOPOLY TITLE DEED
 // =========================================================
 function payJailFine() {
   const p = currentPlayer();
@@ -640,8 +724,8 @@ function payJailFine() {
   p.inJail = false;
   p.jailTurns = 0;
   playPaySound();
-  addLog('🏫', `<b>${escapeHtml(p.name)}</b> paga 50€ y sale del <b>IES Gonzalo Nazareno</b>.`);
-  setBanner('🏫 Saliste del Gonzalo Nazareno. ¡Tira los dados!');
+  addLog('IES', `<b>${escapeHtml(p.name)}</b> paga 50 € y sale del <b>IES Gonzalo Nazareno</b>.`);
+  setBanner('Saliste del Gonzalo Nazareno. ¡Tira los dados!');
   renderAll();
 }
 
@@ -652,8 +736,8 @@ function useJailCard() {
   p.inJail = false;
   p.jailTurns = 0;
   playCashSound();
-  addLog('📄', `<b>${escapeHtml(p.name)}</b> usa su justificante para salir del <b>IES Gonzalo Nazareno</b>.`);
-  setBanner('📄 Justificante aceptado. ¡Tira los dados!');
+  addLog('IES', `<b>${escapeHtml(p.name)}</b> presenta su justificante y sale del <b>IES Gonzalo Nazareno</b>.`);
+  setBanner('Justificante aceptado. ¡Tira los dados!');
   renderAll();
 }
 
@@ -668,7 +752,7 @@ function drawCard(player, deckType, grantExtraRoll) {
 
   const applyEffect = () => {
     document.getElementById('card-modal').classList.add('hidden');
-    addLog(isChance ? '🍀' : '🏛️', `<b>${escapeHtml(player.name)}</b>: ${card.text}`);
+    addLog(isChance ? 'SUERTE' : 'CAJA', `<b>${escapeHtml(player.name)}</b>: ${card.text}`);
     switch (card.action) {
       case 'gain': player.money += card.amount; playCashSound(); renderAll(); finishActionPhase(grantExtraRoll); break;
       case 'pay': chargePlayer(player, card.amount, null, isChance ? 'Suerte' : 'Caja Nazarena', () => finishActionPhase(grantExtraRoll)); break;
@@ -717,17 +801,17 @@ function drawCard(player, deckType, grantExtraRoll) {
   };
 
   if (player.isBot) {
-    setBanner(`${isChance ? '🍀' : '🏛️'} ${card.text}`);
+    setBanner(`${isChance ? 'Suerte' : 'Caja Nazarena'}: ${card.text}`);
     setTimeout(applyEffect, 950);
   } else {
     document.getElementById('card-content').innerHTML = `
-      <div class="${isChance ? 'bg-emerald-700' : 'bg-amber-600'} text-white px-5 py-3.5 flex items-center justify-between">
-        <span class="font-black text-sm uppercase tracking-wider">${isChance ? '🍀 Suerte' : '🏛️ Caja Nazarena'}</span>
-        <span class="text-lg">${isChance ? '🎲' : '📜'}</span>
-      </div>
-      <div class="p-5 space-y-4 text-center">
-        <p class="text-sm font-semibold text-white leading-relaxed">${card.text}</p>
-        <button id="card-ok-btn" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs cursor-pointer">Aceptar</button>
+      <div class="mp-event-card ${isChance ? 'chance' : 'chest'}">
+        <div class="mp-event-card-inner">
+          <div class="mp-event-emblem">${isChance ? ICONS.question : ICONS.chest}</div>
+          <div class="mp-event-kicker">${isChance ? 'Suerte' : 'Caja Nazarena'}</div>
+          <div class="mp-event-text">${escapeHtml(card.text)}</div>
+          <button id="card-ok-btn" class="mp-btn ${isChance ? 'mp-btn-ivory' : 'mp-btn-green'}" style="width:100%;">Continuar</button>
+        </div>
       </div>
     `;
     document.getElementById('card-modal').classList.remove('hidden');
@@ -735,54 +819,98 @@ function drawCard(player, deckType, grantExtraRoll) {
   }
 }
 
-function showBuyModal(player, tile, grantExtraRoll) {
+function buildTitleDeedHtml(tile, info, owner) {
   const grp = GROUP_COLORS[tile.group];
-  const canAfford = player.money >= tile.price;
+  const houses = info ? info.houses : 0;
+  const mortgaged = info ? info.mortgaged : false;
+  const hasMonopoly = owner && tile.type === 'property' && ownsFullGroup(owner.id, tile.group) && !groupHasAnyMortgage(tile.group);
+  const ownedSt = owner && tile.type === 'station' ? countOwnedStations(owner.id) : 0;
+  const ownedUt = owner && tile.type === 'utility' ? countOwnedUtilities(owner.id) : 0;
 
-  let table = '';
+  let rowsHtml = '';
+  let footHtml = '';
+
   if (tile.type === 'station') {
-    table = `
-      <div class="text-xs space-y-1 bg-black/35 p-3 rounded-xl border border-white/10 text-slate-200">
-        <div class="font-extrabold text-amber-300">🪩 Red Nocturna (Solo 3 Estaciones)</div>
-        <div class="flex justify-between"><span>1 estación:</span><b>50€</b></div>
-        <div class="flex justify-between"><span>2 estaciones:</span><b>100€</b></div>
-        <div class="flex justify-between"><span>Las 3 (Privé + La B3 + Club Kristal):</span><b>200€</b></div>
-      </div>`;
+    rowsHtml = `
+      <div style="font-size:11px;font-weight:800;text-align:center;color:#312e81;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.04em;">
+        Red Nocturna · Privé · La B3 · Club Kristal
+      </div>
+      <div class="mp-deed-row ${ownedSt === 1 ? 'highlight' : ''}"><span>Alquiler (1 estación)</span><b>50 €</b></div>
+      <div class="mp-deed-row ${ownedSt === 2 ? 'highlight' : ''}"><span>Con 2 estaciones</span><b>100 €</b></div>
+      <div class="mp-deed-row ${ownedSt === 3 ? 'highlight' : ''}"><span>Con las 3 estaciones</span><b>200 €</b></div>
+    `;
+    footHtml = `<span>Valor escritura: ${fmtMoney(tile.price)}</span><span>Hipoteca: ${fmtMoney(tile.price / 2)}</span>`;
   } else if (tile.type === 'utility') {
-    table = `
-      <div class="text-xs space-y-1 bg-black/35 p-3 rounded-xl border border-white/10 text-slate-200">
-        <div class="flex justify-between"><span>1 servicio:</span><b>4 × tirada</b></div>
-        <div class="flex justify-between"><span>Luz + Agua:</span><b>10 × tirada</b></div>
-      </div>`;
+    rowsHtml = `
+      <div class="mp-deed-row ${ownedUt === 1 ? 'highlight' : ''}"><span>Si posees 1 servicio</span><b>4 × dados</b></div>
+      <div class="mp-deed-row ${ownedUt === 2 ? 'highlight' : ''}"><span>Si posees Luz y Agua</span><b>10 × dados</b></div>
+    `;
+    footHtml = `<span>Valor escritura: ${fmtMoney(tile.price)}</span><span>Hipoteca: ${fmtMoney(tile.price / 2)}</span>`;
   } else {
-    table = `
-      <div class="text-xs space-y-1 bg-black/35 p-3 rounded-xl border border-white/10 text-slate-200">
-        <div class="flex justify-between"><span>Alquiler base:</span><b>${tile.rents[0]}€</b></div>
-        <div class="flex justify-between"><span>Grupo completo:</span><b>${tile.rents[0] * 2}€</b></div>
-        <div class="flex justify-between"><span>1 casa / 4 casas:</span><b>${tile.rents[1]}€ / ${tile.rents[4]}€</b></div>
-        <div class="flex justify-between"><span>🏨 Hotel:</span><b>${tile.rents[5]}€</b></div>
-        <div class="flex justify-between pt-1 border-t border-white/10"><span>Precio casa:</span><b>${tile.houseCost}€</b></div>
-      </div>`;
+    rowsHtml = `
+      <div class="mp-deed-row ${owner && houses === 0 && !hasMonopoly ? 'highlight' : ''}"><span>Alquiler base</span><b>${tile.rents[0]} €</b></div>
+      <div class="mp-deed-row ${owner && houses === 0 && hasMonopoly ? 'highlight' : ''}"><span>Con grupo completo</span><b>${tile.rents[0] * 2} €</b></div>
+      <div class="mp-deed-row ${houses === 1 ? 'highlight' : ''}"><span>Con 1 casa</span><b>${tile.rents[1]} €</b></div>
+      <div class="mp-deed-row ${houses === 2 ? 'highlight' : ''}"><span>Con 2 casas</span><b>${tile.rents[2]} €</b></div>
+      <div class="mp-deed-row ${houses === 3 ? 'highlight' : ''}"><span>Con 3 casas</span><b>${tile.rents[3]} €</b></div>
+      <div class="mp-deed-row ${houses === 4 ? 'highlight' : ''}"><span>Con 4 casas</span><b>${tile.rents[4]} €</b></div>
+      <div class="mp-deed-row ${houses === 5 ? 'highlight' : ''}"><span>Con HOTEL</span><b>${tile.rents[5]} €</b></div>
+    `;
+    footHtml = `<span>Casa / Hotel: ${fmtMoney(tile.houseCost)}</span><span>Hipoteca: ${fmtMoney(tile.price / 2)}</span>`;
   }
 
-  document.getElementById('decision-content').innerHTML = `
-    <div style="background:${grp.bg};color:${grp.text};" class="px-5 py-4 text-center">
-      <div class="text-[11px] uppercase tracking-widest opacity-85 font-bold">${grp.name}</div>
-      <div class="text-lg font-black mt-0.5">${tile.icon ? tile.icon + ' ' : ''}${tile.name}</div>
+  const ownerRow = owner !== undefined ? `
+    <div class="mp-deed-owner-row">
+      <span style="color:#5a6878;">Propietario</span>
+      <span style="display:inline-flex;align-items:center;gap:6px;">
+        ${owner
+          ? `<span style="width:10px;height:10px;border-radius:99px;background:${owner.color};display:inline-block;"></span><b>${escapeHtml(owner.name)}</b>`
+          : '<b style="color:#169847;">Disponible en Banca</b>'}
+        ${mortgaged ? '<span class="mp-mort-stamp">Hipotecada</span>' : ''}
+      </span>
     </div>
-    <div class="p-5 space-y-4">
-      <div class="flex items-center justify-between text-sm text-white">
-        <span class="text-slate-300 font-semibold">Precio</span>
-        <span class="text-2xl font-black text-amber-300">${tile.price}€</span>
+  ` : '';
+
+  return `
+    <div class="mp-title-deed">
+      <div class="mp-deed-frame">
+        <div class="mp-deed-header" style="background:${grp.bg};color:${grp.text};">
+          <div class="mp-deed-kicker">Escritura de Propiedad · ${grp.name}</div>
+          <div class="mp-deed-name">${escapeHtml(tile.name)}</div>
+        </div>
+        <div class="mp-deed-body">
+          ${ownerRow}
+          <div class="mp-deed-table">${rowsHtml}</div>
+          <hr class="mp-deed-divider" />
+          <div class="mp-deed-foot-meta">${footHtml}</div>
+        </div>
       </div>
-      ${table}
-      <div class="flex justify-between text-xs text-slate-300">
-        <span>Tu saldo:</span>
-        <b class="${canAfford ? 'text-emerald-400' : 'text-red-400'}">${player.money}€</b>
+    </div>
+  `;
+}
+
+function showBuyModal(player, tile, grantExtraRoll) {
+  const canAfford = player.money >= tile.price;
+  const afterMoney = player.money - tile.price;
+
+  document.getElementById('decision-content').innerHTML = `
+    ${buildTitleDeedHtml(tile, null, null)}
+    <div class="mp-buy-tray">
+      <div class="mp-buy-price-row">
+        <div>
+          <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#5a6878;">Precio de compra</div>
+          <div class="mp-buy-price-big">${fmtMoney(tile.price)}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#5a6878;">Tu saldo</div>
+          <div style="font-size:13px;font-weight:800;color:${canAfford ? '#0e6f32' : '#dc1f26'};">
+            ${fmtMoney(player.money)} ${canAfford ? `→ ${fmtMoney(afterMoney)}` : '(Insuficiente)'}
+          </div>
+        </div>
       </div>
-      <div class="grid grid-cols-2 gap-2.5">
-        <button id="btn-decline-buy" class="py-2.5 rounded-xl border border-white/20 bg-white/5 text-white font-bold text-xs cursor-pointer">Pasar</button>
-        <button id="btn-confirm-buy" ${canAfford ? '' : 'disabled'} class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs cursor-pointer ${canAfford ? '' : 'opacity-40 cursor-not-allowed'}">Comprar (${tile.price}€)</button>
+      <div class="mp-buy-actions">
+        <button id="btn-decline-buy" class="mp-btn mp-btn-ivory">Pasar</button>
+        <button id="btn-confirm-buy" ${canAfford ? '' : 'disabled'} class="mp-btn mp-btn-green">Comprar</button>
       </div>
     </div>
   `;
@@ -796,13 +924,13 @@ function showBuyModal(player, tile, grantExtraRoll) {
     playCashSound();
     const tr = scene3d.getTileTransform(tile.id);
     scene3d.spawnBurst(new THREE.Vector3(tr.x, 0.5, tr.z), player.hex, 16);
-    addLog('🏷️', `<b>${escapeHtml(player.name)}</b> compra <b>${tile.name}</b> por <b>${tile.price}€</b>.`);
+    addLog('COMPRA', `<b>${escapeHtml(player.name)}</b> compra <b>${tile.name}</b> por <b>${fmtMoney(tile.price)}</b>.`);
     modal.classList.add('hidden');
     renderAll();
     finishActionPhase(grantExtraRoll);
   };
   document.getElementById('btn-decline-buy').onclick = () => {
-    addLog('⏭️', `<b>${escapeHtml(player.name)}</b> pasa de comprar ${tile.name}.`);
+    addLog('PASAR', `<b>${escapeHtml(player.name)}</b> decide no comprar ${tile.name}.`);
     modal.classList.add('hidden');
     finishActionPhase(grantExtraRoll);
   };
@@ -824,7 +952,7 @@ function endTurn() {
   state.doublesCount = 0;
   state.phase = 'PRE_ROLL';
   const p = currentPlayer();
-  setBanner(`Turno de ${p.emoji} <b>${escapeHtml(p.name)}</b>`);
+  setBanner(`Turno de <b>${escapeHtml(p.name)}</b>`);
   if (scene3d.cameraMode === 'auto') scene3d.focusCameraOnTile(p.pos);
   renderAll();
   if (p.isBot && !p.bankrupt) setTimeout(() => runBotTurn(), 650);
@@ -847,11 +975,11 @@ function runBotTurn() {
   if (p.inJail) {
     if (p.jailCards > 0) {
       p.jailCards--; p.inJail = false; p.jailTurns = 0;
-      addLog('📄', `<b>${escapeHtml(p.name)}</b> usa justificante en el Gonzalo Nazareno.`);
+      addLog('IES', `<b>${escapeHtml(p.name)}</b> usa justificante en el Gonzalo Nazareno.`);
     } else if (p.money >= 320 && p.jailTurns >= 1) {
       p.money -= 50; if (state.freeParkingPot) state.pot += 50;
       p.inJail = false; p.jailTurns = 0;
-      addLog('🏫', `<b>${escapeHtml(p.name)}</b> paga 50€ y sale del Gonzalo Nazareno.`);
+      addLog('IES', `<b>${escapeHtml(p.name)}</b> paga 50 € y sale del Gonzalo Nazareno.`);
     }
   }
   botUnmortgage(p);
@@ -868,9 +996,9 @@ function botDecidePurchase(bot, tile, grantExtraRoll) {
       playCashSound();
       const tr = scene3d.getTileTransform(tile.id);
       scene3d.spawnBurst(new THREE.Vector3(tr.x, 0.5, tr.z), bot.hex, 12);
-      addLog('🏷️', `<b>${escapeHtml(bot.name)}</b> compra <b>${tile.name}</b> por <b>${tile.price}€</b>.`);
+      addLog('COMPRA', `<b>${escapeHtml(bot.name)}</b> compra <b>${tile.name}</b> por <b>${fmtMoney(tile.price)}</b>.`);
     } else {
-      addLog('⏭️', `<b>${escapeHtml(bot.name)}</b> pasa de comprar ${tile.name}.`);
+      addLog('PASAR', `<b>${escapeHtml(bot.name)}</b> pasa de comprar ${tile.name}.`);
     }
     renderAll();
     finishActionPhase(grantExtraRoll);
@@ -885,7 +1013,7 @@ function botBuildHouses(bot) {
       if (tile.type === 'property' && canBuildOn(bot.id, tile.id) && bot.money - tile.houseCost >= 220) {
         bot.money -= tile.houseCost;
         state.props[tile.id].houses++;
-        addLog('🏗️', `<b>${escapeHtml(bot.name)}</b> construye en <b>${tile.name}</b>.`);
+        addLog('OBRA', `<b>${escapeHtml(bot.name)}</b> construye en <b>${tile.name}</b>.`);
         built = true;
         break;
       }
@@ -899,7 +1027,7 @@ function botUnmortgage(bot) {
     const cost = Math.ceil((TILES[id].price / 2) * 1.1);
     if (info.mortgaged && bot.money - cost >= 260) {
       bot.money -= cost; info.mortgaged = false;
-      addLog('🔓', `<b>${escapeHtml(bot.name)}</b> deshipoteca <b>${TILES[id].name}</b>.`);
+      addLog('BANCA', `<b>${escapeHtml(bot.name)}</b> deshipoteca <b>${TILES[id].name}</b>.`);
     }
   }
 }
@@ -927,7 +1055,7 @@ function botRaiseFunds(bot, needed) {
 }
 
 // =========================================================
-// TILE INSPECTOR, PROPERTIES & TRADE MODALS
+// PROPERTY ACTIONS & TILE INSPECTOR
 // =========================================================
 function buildHouse(tileId) {
   const cur = currentPlayer();
@@ -936,7 +1064,7 @@ function buildHouse(tileId) {
   cur.money -= tile.houseCost;
   state.props[tileId].houses++;
   playCashSound();
-  addLog('🏗️', `<b>${escapeHtml(cur.name)}</b> construye en <b>${tile.name}</b> (-${tile.houseCost}€).`);
+  addLog('OBRA', `<b>${escapeHtml(cur.name)}</b> construye en <b>${tile.name}</b> (-${fmtMoney(tile.houseCost)}).`);
   renderAll();
 }
 
@@ -976,93 +1104,80 @@ function openTileInspector(tileId) {
   const content = document.getElementById('tile-modal-content');
 
   if (tile.type === 'property' || tile.type === 'station' || tile.type === 'utility') {
-    const grp = GROUP_COLORS[tile.group];
     const info = state.props[tile.id];
     const owner = info.owner !== null ? state.players[info.owner] : null;
     const cur = currentPlayer();
     const isOwnerTurn = owner && owner.id === cur.id && !cur.isBot;
 
-    let body = '';
-    if (tile.type === 'property') {
-      body = `
-        <div class="text-xs space-y-1 bg-black/35 p-3 rounded-xl border border-white/10 text-slate-200">
-          <div class="flex justify-between"><span>Base / Monopolio</span><b>${tile.rents[0]}€ / ${tile.rents[0] * 2}€</b></div>
-          <div class="flex justify-between"><span>1 / 2 / 3 / 4 Casas</span><b>${tile.rents[1]} / ${tile.rents[2]} / ${tile.rents[3]} / ${tile.rents[4]}€</b></div>
-          <div class="flex justify-between"><span>🏨 Hotel</span><b>${tile.rents[5]}€</b></div>
-          <div class="flex justify-between pt-1 border-t border-white/10"><span>Casa: ${tile.houseCost}€</span><b>Hipoteca: ${tile.price / 2}€</b></div>
-        </div>`;
-    } else if (tile.type === 'station') {
-      body = `
-        <div class="text-xs space-y-1 bg-black/35 p-3 rounded-xl border border-white/10 text-slate-200">
-          <div class="font-bold text-amber-300">🪩 Privé · La B3 · Club Kristal (3 Estaciones)</div>
-          <div class="flex justify-between"><span>1 estación:</span><b>50€</b></div>
-          <div class="flex justify-between"><span>2 estaciones:</span><b>100€</b></div>
-          <div class="flex justify-between"><span>Las 3 estaciones:</span><b>200€</b></div>
-        </div>`;
-    } else {
-      body = `
-        <div class="text-xs space-y-1 bg-black/35 p-3 rounded-xl border border-white/10 text-slate-200">
-          <div class="flex justify-between"><span>1 servicio:</span><b>4 × tirada</b></div>
-          <div class="flex justify-between"><span>Luz + Agua:</span><b>10 × tirada</b></div>
-        </div>`;
-    }
-
-    let actions = '';
+    let actionsHtml = '';
     if (isOwnerTurn) {
       const canB = canBuildOn(cur.id, tile.id);
       const canS = canSellHouseOn(cur.id, tile.id);
       const canM = canMortgage(cur.id, tile.id);
       const uCost = Math.ceil((tile.price / 2) * 1.1);
       const canU = info.mortgaged && cur.money >= uCost;
-      actions = `
-        <div class="flex flex-wrap gap-2">
+      actionsHtml = `
+        <div class="mp-prop-actions">
           ${tile.type === 'property' ? `
-            <button onclick="window.app.buildHouse(${tile.id}); window.app.inspect(${tile.id});" ${canB ? '' : 'disabled'} class="flex-1 py-2 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs cursor-pointer ${canB ? '' : 'opacity-35'}">+ Casa (${tile.houseCost}€)</button>
-            <button onclick="window.app.sellHouse(${tile.id}); window.app.inspect(${tile.id});" ${canS ? '' : 'disabled'} class="flex-1 py-2 rounded-lg bg-amber-500 text-slate-950 font-black text-xs cursor-pointer ${canS ? '' : 'opacity-35'}">- Casa</button>
+            <button onclick="window.app.buildHouse(${tile.id}); window.app.inspect(${tile.id});" ${canB ? '' : 'disabled'} class="mp-btn mp-btn-green mp-btn-sm">${ICONS.plus} Casa (${tile.houseCost} €)</button>
+            <button onclick="window.app.sellHouse(${tile.id}); window.app.inspect(${tile.id});" ${canS ? '' : 'disabled'} class="mp-btn mp-btn-gold mp-btn-sm">${ICONS.minus} Vender</button>
           ` : ''}
           ${!info.mortgaged ? `
-            <button onclick="window.app.mortgage(${tile.id}); window.app.inspect(${tile.id});" ${canM ? '' : 'disabled'} class="w-full py-2 rounded-lg border border-white/20 text-white font-bold text-xs cursor-pointer ${canM ? '' : 'opacity-35'}">🏦 Hipotecar (+${tile.price / 2}€)</button>
+            <button onclick="window.app.mortgage(${tile.id}); window.app.inspect(${tile.id});" ${canM ? '' : 'disabled'} class="mp-btn mp-btn-ivory mp-btn-sm full">Hipotecar (+${tile.price / 2} €)</button>
           ` : `
-            <button onclick="window.app.unmortgage(${tile.id}); window.app.inspect(${tile.id});" ${canU ? '' : 'disabled'} class="w-full py-2 rounded-lg bg-sky-500 text-slate-950 font-black text-xs cursor-pointer ${canU ? '' : 'opacity-35'}">🔓 Deshipotecar (-${uCost}€)</button>
+            <button onclick="window.app.unmortgage(${tile.id}); window.app.inspect(${tile.id});" ${canU ? '' : 'disabled'} class="mp-btn mp-btn-green mp-btn-sm full">Deshipotecar (-${uCost} €)</button>
           `}
-        </div>`;
+        </div>
+      `;
     }
 
     content.innerHTML = `
-      <div style="background:${grp.bg};color:${grp.text};" class="px-5 py-4 text-center">
-        <div class="text-[11px] uppercase tracking-widest opacity-85 font-bold">${grp.name} · ${tile.price}€</div>
-        <div class="text-lg font-black">${tile.icon ? tile.icon + ' ' : ''}${tile.name}</div>
-      </div>
-      <div class="p-5 space-y-3 text-white">
-        <div class="flex justify-between text-xs"><span class="text-slate-300">Propietario</span><b>${owner ? `${owner.emoji} ${escapeHtml(owner.name)}` : 'Libre'}</b></div>
-        ${body}
-        ${actions}
-        <button onclick="document.getElementById('tile-modal').classList.add('hidden')" class="w-full py-2 rounded-xl border border-white/20 text-xs font-bold cursor-pointer">Cerrar</button>
+      ${buildTitleDeedHtml(tile, info, owner)}
+      <div class="mp-buy-tray">
+        ${actionsHtml}
+        <button onclick="document.getElementById('tile-modal').classList.add('hidden')" class="mp-btn mp-btn-ivory" style="width:100%;">Cerrar</button>
       </div>
     `;
   } else {
     const desc = {
-      go: 'Plaza de la Constitución (Ayuntamiento). Cobra 200€ al pasar.',
-      jail: 'IES Gonzalo Nazareno (C/ Las Botijas). De visita o castigado en Jefatura (sal con dobles, 50€ o justificante).',
-      parking: 'Parque de la Alquería. Descanso tranquilo y bote acumulado de impuestos.',
-      gojail: '¡Directo al IES Gonzalo Nazareno sin cobrar la Salida!',
-      chance: 'Casilla de Suerte nazarena.',
-      chest: 'Casilla de Caja Nazarena.',
-      tax: `Impuesto municipal: ${tile.amount}€.`,
-      festivity: `¡Romería de Valme! Cobras +${tile.bonus}€ de celebración.`
+      go: 'Plaza de la Constitución (Ayuntamiento). Cobra 200 € cada vez que pases o caigas aquí.',
+      jail: 'IES Gonzalo Nazareno (C/ Las Botijas). De visita o castigado en Jefatura: sal sacando dobles, pagando 50 € o con un justificante.',
+      parking: 'Parque de la Alquería. Descanso tranquilo y bote acumulado de impuestos y multas.',
+      gojail: 'Te mandan directo a Jefatura del IES Gonzalo Nazareno sin cobrar la Salida.',
+      chance: 'Roba una carta de Suerte nazarena.',
+      chest: 'Roba una carta de Caja Nazarena.',
+      tax: `Impuesto municipal de Dos Hermanas: ${fmtMoney(tile.amount)}.`,
+      festivity: `¡Romería de Valme! Cobras +${fmtMoney(tile.bonus)} de celebración.`
     };
+    const specialIcon = {
+      go: ICONS.bank,
+      jail: ICONS.jail,
+      parking: ICONS.park,
+      gojail: ICONS.warning,
+      chance: ICONS.question,
+      chest: ICONS.chest,
+      tax: ICONS.bank,
+      festivity: ICONS.star
+    }[tile.type] || ICONS.star;
+
     content.innerHTML = `
-      <div class="p-5 space-y-3 text-center text-white">
-        <div class="text-4xl">${tile.icon || '📍'}</div>
-        <h3 class="text-lg font-black">${tile.name}</h3>
-        <p class="text-xs text-slate-300 leading-relaxed">${desc[tile.type] || ''}</p>
-        <button onclick="document.getElementById('tile-modal').classList.add('hidden')" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs cursor-pointer">Cerrar</button>
+      <div class="mp-modal-shell">
+        <div class="mp-modal-head">
+          <h3 class="mp-modal-title">${specialIcon} <span>${escapeHtml(tile.name)}</span></h3>
+        </div>
+        <div style="padding:18px;display:flex;flex-direction:column;gap:14px;">
+          <p style="margin:0;font-size:13px;font-weight:600;line-height:1.5;color:#24303e;">${desc[tile.type] || ''}</p>
+          <button onclick="document.getElementById('tile-modal').classList.add('hidden')" class="mp-btn mp-btn-ivory" style="width:100%;">Cerrar</button>
+        </div>
       </div>
     `;
   }
   document.getElementById('tile-modal').classList.remove('hidden');
 }
 
+// =========================================================
+// MONOPOLY PLUS PROPERTIES PORTFOLIO MANAGER
+// =========================================================
 function openPropertiesModal() {
   if (!state) return;
   const cur = currentPlayer();
@@ -1075,49 +1190,102 @@ function renderPropertiesModal() {
   const cur = currentPlayer();
   const owned = getOwnedTileIds(cur.id);
   const body = document.getElementById('props-modal-body');
+
+  const topBar = `
+    <div class="mp-props-bar">
+      <div style="display:flex;align-items:center;gap:9px;">
+        <div class="mp-token-medallion" style="background:${cur.color};width:30px;height:30px;">${renderTokenIcon(cur.tokenId)}</div>
+        <div>
+          <div style="font-size:13px;font-weight:900;color:#16202c;">${escapeHtml(cur.name)}</div>
+          <div style="font-size:11px;font-weight:700;color:#5a6878;">${owned.length} escrituras en cartera</div>
+        </div>
+      </div>
+      <div style="font-family:var(--font-cond);font-size:22px;font-weight:700;color:#0e6f32;">${fmtMoney(cur.money)}</div>
+    </div>
+  `;
+
   if (owned.length === 0) {
-    body.innerHTML = `<div class="text-center py-8 text-xs text-slate-300">Todavía no tienes propiedades. ¡Compra calles o estaciones (Privé, La B3, Club Kristal)!</div>`;
+    body.innerHTML = `
+      ${topBar}
+      <div style="padding:36px 20px;text-align:center;color:#5a6878;font-size:13px;font-weight:700;">
+        Todavía no tienes escrituras. Compra calles de Dos Hermanas o estaciones nocturnas (Privé, La B3, Club Kristal) al caer en ellas.
+      </div>
+    `;
     return;
   }
-  body.innerHTML = `
-    <div class="flex justify-between text-xs text-white pb-2 border-b border-white/15">
-      <span>${cur.emoji} <b>${escapeHtml(cur.name)}</b></span>
-      <span class="font-black text-amber-300">Saldo: ${cur.money}€</span>
-    </div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-      ${owned.map(id => {
-        const tile = TILES[id];
-        const info = state.props[id];
-        const grp = GROUP_COLORS[tile.group];
-        const canB = canBuildOn(cur.id, id);
-        const canS = canSellHouseOn(cur.id, id);
-        const canM = canMortgage(cur.id, id);
-        const uCost = Math.ceil((tile.price / 2) * 1.1);
-        const canU = info.mortgaged && cur.money >= uCost;
-        return `
-          <div class="rounded-xl border border-white/15 bg-black/35 overflow-hidden">
-            <div style="background:${grp.bg};color:${grp.text};" class="px-3 py-2 flex justify-between text-xs font-black">
-              <span>${tile.icon ? tile.icon + ' ' : ''}${tile.name}</span>
-              <span>${info.houses === 5 ? '🏨' : info.houses > 0 ? '🏠×' + info.houses : ''}</span>
+
+  const sections = GROUP_ORDER.map(groupKey => {
+    const groupOwned = owned.filter(id => TILES[id].group === groupKey);
+    if (!groupOwned.length) return '';
+    const allInGroup = getGroupTiles(groupKey);
+    const grp = GROUP_COLORS[groupKey];
+    const fullSet = groupOwned.length === allInGroup.length && groupKey !== 'utility' && groupKey !== 'station';
+
+    const cardsHtml = groupOwned.map(id => {
+      const tile = TILES[id];
+      const info = state.props[id];
+      const canB = canBuildOn(cur.id, id);
+      const canS = canSellHouseOn(cur.id, id);
+      const canM = canMortgage(cur.id, id);
+      const uCost = Math.ceil((tile.price / 2) * 1.1);
+      const canU = info.mortgaged && cur.money >= uCost;
+      const curRent = tile.type === 'utility'
+        ? `${countOwnedUtilities(cur.id) >= 2 ? 10 : 4} × dados`
+        : fmtMoney(calculateRent(tile, 7));
+
+      const buildIcons = info.houses === 5
+        ? `<span class="mp-hotel-chip" title="Hotel">${ICONS.hotel}</span>`
+        : info.houses > 0
+          ? Array(info.houses).fill(`<span class="mp-house-chip" title="Casa">${ICONS.house}</span>`).join('')
+          : '';
+
+      return `
+        <div class="mp-prop-card ${info.mortgaged ? 'is-mortgaged' : ''}">
+          <div class="mp-prop-card-top" style="background:${grp.bg};color:${grp.text};">
+            <span class="mp-prop-card-name">${escapeHtml(tile.name)}</span>
+            <span class="mp-houses-pips">${buildIcons}</span>
+          </div>
+          <div class="mp-prop-card-body">
+            <div class="mp-prop-rent-line">
+              <span>${info.mortgaged ? '<span class="mp-mort-stamp">Hipotecada</span>' : 'Alquiler actual'}</span>
+              <b>${info.mortgaged ? '0 €' : curRent}</b>
             </div>
-            <div class="p-3 space-y-2 text-xs">
-              <div class="flex flex-wrap gap-1.5">
-                ${tile.type === 'property' ? `
-                  <button onclick="window.app.buildHouse(${id}); window.app.renderProps();" ${canB ? '' : 'disabled'} class="flex-1 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-black cursor-pointer ${canB ? '' : 'opacity-30'}">+Casa (${tile.houseCost}€)</button>
-                  <button onclick="window.app.sellHouse(${id}); window.app.renderProps();" ${canS ? '' : 'disabled'} class="flex-1 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black cursor-pointer ${canS ? '' : 'opacity-30'}">-Casa</button>
-                ` : ''}
-                ${!info.mortgaged ? `
-                  <button onclick="window.app.mortgage(${id}); window.app.renderProps();" ${canM ? '' : 'disabled'} class="w-full py-1.5 rounded-lg border border-white/20 text-white font-bold cursor-pointer ${canM ? '' : 'opacity-30'}">Hipotecar (+${tile.price / 2}€)</button>
-                ` : `
-                  <button onclick="window.app.unmortgage(${id}); window.app.renderProps();" ${canU ? '' : 'disabled'} class="w-full py-1.5 rounded-lg bg-sky-500 text-slate-950 font-black cursor-pointer ${canU ? '' : 'opacity-30'}">Deshipotecar (-${uCost}€)</button>
-                `}
-              </div>
+            <div class="mp-prop-actions">
+              ${tile.type === 'property' ? `
+                <button onclick="window.app.buildHouse(${id}); window.app.renderProps();" ${canB ? '' : 'disabled'} class="mp-btn mp-btn-green mp-btn-sm">${ICONS.plus} Casa (${tile.houseCost}€)</button>
+                <button onclick="window.app.sellHouse(${id}); window.app.renderProps();" ${canS ? '' : 'disabled'} class="mp-btn mp-btn-gold mp-btn-sm">${ICONS.minus} Vender</button>
+              ` : ''}
+              ${!info.mortgaged ? `
+                <button onclick="window.app.mortgage(${id}); window.app.renderProps();" ${canM ? '' : 'disabled'} class="mp-btn mp-btn-ivory mp-btn-sm full">Hipotecar (+${tile.price / 2} €)</button>
+              ` : `
+                <button onclick="window.app.unmortgage(${id}); window.app.renderProps();" ${canU ? '' : 'disabled'} class="mp-btn mp-btn-green mp-btn-sm full">Deshipotecar (-${uCost} €)</button>
+              `}
             </div>
-          </div>`;
-      }).join('')}
-    </div>`;
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div>
+        <div class="mp-prop-group-head">
+          <div class="mp-prop-group-title">
+            <span class="mp-prop-group-swatch" style="background:${grp.bg}"></span>
+            <span>${grp.name} (${groupOwned.length}/${allInGroup.length})</span>
+          </div>
+          ${fullSet ? '<span class="mp-monopoly-tag">Monopolio completo</span>' : ''}
+        </div>
+        <div class="mp-props-grid">${cardsHtml}</div>
+      </div>
+    `;
+  }).join('');
+
+  body.innerHTML = `${topBar}<div class="mp-props-body mp-scroll">${sections}</div>`;
 }
 
+// =========================================================
+// MONOPOLY PLUS SPLIT NEGOTIATION TABLE (TRADE MODAL)
+// =========================================================
 function getTradableIds(pid) {
   return getOwnedTileIds(pid).filter(id => {
     const t = TILES[id];
@@ -1125,137 +1293,353 @@ function getTradableIds(pid) {
   });
 }
 
-function openTradeModal() {
+function openTradeModal(preselectedPartnerId = null) {
   if (!state) return;
   const cur = currentPlayer();
   if (cur.isBot || state.phase === 'MOVING' || state.phase === 'GAME_OVER') return;
   const targets = state.players.filter(p => !p.bankrupt && p.id !== cur.id);
   if (!targets.length) return;
-  renderTradeModal(targets[0].id);
+  const chosen = targets.find(t => t.id === preselectedPartnerId) || targets[0];
+  resetTradeDraft(chosen.id);
+  renderTradeModal();
   document.getElementById('trade-modal').classList.remove('hidden');
 }
 
-function renderTradeModal(targetId) {
-  const cur = currentPlayer();
-  const targets = state.players.filter(p => !p.bankrupt && p.id !== cur.id);
-  const partner = state.players[targetId];
-  const myP = getTradableIds(cur.id);
-  const thP = getTradableIds(partner.id);
-  document.getElementById('trade-modal-body').innerHTML = `
-    <div class="flex items-center justify-between gap-2 text-xs text-white">
-      <span class="font-bold">Negociar con:</span>
-      <select onchange="window.app.renderTrade(Number(this.value))" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-white/20 text-white font-bold">
-        ${targets.map(t => `<option value="${t.id}" ${t.id === partner.id ? 'selected' : ''}>${t.emoji} ${escapeHtml(t.name)} (${t.money}€)</option>`).join('')}
-      </select>
-    </div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-white">
-      <div class="p-3 rounded-xl bg-black/35 border border-white/10 space-y-2">
-        <div class="font-extrabold">Ofreces (${cur.emoji} ${escapeHtml(cur.name)})</div>
-        <label class="flex justify-between items-center"><span>Dinero €</span><input id="t-off-m" type="number" min="0" max="${cur.money}" value="0" class="w-20 px-2 py-1 rounded bg-slate-800 border border-white/20 text-right font-bold" /></label>
-        <div class="space-y-1 max-h-36 overflow-y-auto">${myP.length ? myP.map(id => `<label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="t-off-p" value="${id}" /><span class="w-2.5 h-2.5 rounded-sm" style="background:${GROUP_COLORS[TILES[id].group].bg}"></span><span>${TILES[id].name}</span></label>`).join('') : '<span class="text-slate-400">Sin propiedades</span>'}</div>
+function resetTradeDraft(partnerId) {
+  tradeDraft = {
+    partnerId,
+    offMoney: 0,
+    reqMoney: 0,
+    offProps: new Set(),
+    reqProps: new Set(),
+    offJail: false,
+    reqJail: false,
+    confirmMode: false,
+    error: ''
+  };
+}
+
+function evaluateTradeValues() {
+  const propVal = (ids) => [...ids].reduce((s, id) => s + (state.props[id].mortgaged ? Math.round(TILES[id].price * 0.6) : Math.round(TILES[id].price * 1.1)), 0);
+  const offTotal = tradeDraft.offMoney + propVal(tradeDraft.offProps) + (tradeDraft.offJail ? 50 : 0);
+  const reqTotal = tradeDraft.reqMoney + propVal(tradeDraft.reqProps) + (tradeDraft.reqJail ? 50 : 0);
+  return { offTotal, reqTotal };
+}
+
+function renderTradeSide(sideKey, player, moneyVal, selectedSet, jailSelected, tradableIds) {
+  const isOffer = sideKey === 'off';
+  const deedsHtml = tradableIds.length
+    ? tradableIds.map(id => {
+        const tile = TILES[id];
+        const info = state.props[id];
+        const grp = GROUP_COLORS[tile.group];
+        const sel = selectedSet.has(id);
+        return `
+          <button type="button" onclick="window.app.tradeToggleProp('${sideKey}', ${id})" class="mp-mini-deed ${sel ? 'selected' : ''}">
+            <div class="mp-mini-deed-bar" style="background:${grp.bg};color:${grp.text};">
+              <span>${tile.type === 'station' ? 'VIP' : tile.type === 'utility' ? 'SERV.' : grp.name.slice(0, 6)}</span>
+            </div>
+            <div class="mp-mini-deed-check">${ICONS.check}</div>
+            <div class="mp-mini-deed-body">
+              <div class="mp-mini-deed-name">${escapeHtml(tile.name)}</div>
+              <div class="mp-mini-deed-price">
+                <span>${fmtMoney(tile.price)}</span>
+                ${info.mortgaged ? '<span class="mp-mort-stamp">Hip.</span>' : ''}
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('')
+    : `<div style="grid-column:1/-1;padding:18px 8px;text-align:center;font-size:11.5px;font-weight:700;color:#8c9aab;">Sin escrituras negociables</div>`;
+
+  const jailHtml = player.jailCards > 0 ? `
+    <button type="button" onclick="window.app.tradeToggleJail('${sideKey}')" class="mp-jail-toggle ${jailSelected ? 'selected' : ''}">
+      <span style="display:inline-flex;align-items:center;gap:6px;">${ICONS.ticket} Justificante IES Gonzalo Nazareno</span>
+      <span>${jailSelected ? 'Incluido' : 'Añadir'}</span>
+    </button>
+  ` : '';
+
+  return `
+    <div class="mp-trade-side">
+      <div class="mp-trade-side-head" style="background:${player.color}">
+        <div>
+          <div class="mp-trade-side-title">${isOffer ? 'Tú ofreces' : 'Pides a'}</div>
+          <div class="mp-trade-side-player">${escapeHtml(player.name)}</div>
+        </div>
+        <div class="mp-trade-side-cash">${fmtMoney(player.money)}</div>
       </div>
-      <div class="p-3 rounded-xl bg-black/35 border border-white/10 space-y-2">
-        <div class="font-extrabold">Pides (${partner.emoji} ${escapeHtml(partner.name)})</div>
-        <label class="flex justify-between items-center"><span>Dinero €</span><input id="t-req-m" type="number" min="0" max="${partner.money}" value="0" class="w-20 px-2 py-1 rounded bg-slate-800 border border-white/20 text-right font-bold" /></label>
-        <div class="space-y-1 max-h-36 overflow-y-auto">${thP.length ? thP.map(id => `<label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="t-req-p" value="${id}" /><span class="w-2.5 h-2.5 rounded-sm" style="background:${GROUP_COLORS[TILES[id].group].bg}"></span><span>${TILES[id].name}</span></label>`).join('') : '<span class="text-slate-400">Sin propiedades</span>'}</div>
+      <div class="mp-trade-side-body">
+        <div class="mp-cash-box">
+          <div class="mp-cash-top">
+            <span class="mp-cash-label">Efectivo</span>
+            <div class="mp-cash-input-wrap">
+              <input type="number" min="0" max="${player.money}" value="${moneyVal}"
+                onchange="window.app.tradeSetMoney('${sideKey}', Number(this.value))"
+                class="mp-cash-input" />
+              <span class="mp-cash-euro">€</span>
+            </div>
+          </div>
+          <input type="range" min="0" max="${player.money}" step="10" value="${moneyVal}"
+            oninput="window.app.tradeSetMoney('${sideKey}', Number(this.value))"
+            class="mp-cash-slider" />
+          <div class="mp-bills-row">
+            <button type="button" onclick="window.app.tradeAddMoney('${sideKey}', 10)" class="mp-bill-btn mp-bill-10">+10</button>
+            <button type="button" onclick="window.app.tradeAddMoney('${sideKey}', 50)" class="mp-bill-btn mp-bill-50">+50</button>
+            <button type="button" onclick="window.app.tradeAddMoney('${sideKey}', 100)" class="mp-bill-btn mp-bill-100">+100</button>
+            <button type="button" onclick="window.app.tradeAddMoney('${sideKey}', 500)" class="mp-bill-btn mp-bill-500">+500</button>
+            <button type="button" onclick="window.app.tradeSetMoney('${sideKey}', 0)" class="mp-bill-btn mp-bill-clear">0 €</button>
+          </div>
+        </div>
+        ${jailHtml}
+        <div>
+          <div class="mp-section-label" style="margin-bottom:6px;">Escrituras (${selectedSet.size} selec.)</div>
+          <div class="mp-trade-deeds-grid mp-scroll">${deedsHtml}</div>
+        </div>
       </div>
     </div>
-    <div id="t-fb" class="text-xs font-bold text-center text-red-400 hidden"></div>
-    <button onclick="window.app.execTrade(${partner.id})" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs cursor-pointer">Proponer trato</button>
   `;
 }
 
-function executeTrade(partnerId) {
+function renderTradeModal() {
+  if (!tradeDraft) return;
   const cur = currentPlayer();
-  const partner = state.players[partnerId];
-  const offM = Math.max(0, Math.min(cur.money, parseInt(document.getElementById('t-off-m').value, 10) || 0));
-  const reqM = Math.max(0, Math.min(partner.money, parseInt(document.getElementById('t-req-m').value, 10) || 0));
-  const offP = [...document.querySelectorAll('.t-off-p:checked')].map(el => Number(el.value));
-  const reqP = [...document.querySelectorAll('.t-req-p:checked')].map(el => Number(el.value));
-  const fb = document.getElementById('t-fb');
-  if (!offM && !reqM && !offP.length && !reqP.length) {
-    fb.textContent = 'Selecciona dinero o alguna propiedad.'; fb.classList.remove('hidden'); return;
+  const targets = state.players.filter(p => !p.bankrupt && p.id !== cur.id);
+  const partner = state.players[tradeDraft.partnerId] || targets[0];
+  tradeDraft.partnerId = partner.id;
+
+  const container = document.getElementById('trade-modal-body');
+
+  // Human-to-Human Confirmation Step
+  if (tradeDraft.confirmMode) {
+    const offList = [...tradeDraft.offProps].map(id => `<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:6px;background:#fff;border:1.5px solid #cbd5e1;font-size:11.5px;font-weight:800;"><span style="width:9px;height:9px;border-radius:2px;background:${GROUP_COLORS[TILES[id].group].bg};"></span>${escapeHtml(TILES[id].name)}</span>`).join('');
+    const reqList = [...tradeDraft.reqProps].map(id => `<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:6px;background:#fff;border:1.5px solid #cbd5e1;font-size:11.5px;font-weight:800;"><span style="width:9px;height:9px;border-radius:2px;background:${GROUP_COLORS[TILES[id].group].bg};"></span>${escapeHtml(TILES[id].name)}</span>`).join('');
+
+    container.innerHTML = `
+      <div style="padding:20px 18px;display:flex;flex-direction:column;gap:14px;">
+        <div style="text-align:center;">
+          <div style="font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:0.08em;color:#dc1f26;">Decisión de ${escapeHtml(partner.name)}</div>
+          <div style="font-family:var(--font-cond);font-size:24px;font-weight:700;color:#16202c;margin-top:2px;">
+            ${escapeHtml(cur.name)} te propone este intercambio
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+          <div class="mp-rules-box">
+            <div class="mp-section-label">${escapeHtml(cur.name)} entrega</div>
+            <div style="font-family:var(--font-cond);font-size:24px;font-weight:700;color:#0e6f32;">${fmtMoney(tradeDraft.offMoney)}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">${offList || '<span style="font-size:11.5px;color:#8c9aab;font-weight:700;">Sin escrituras</span>'}</div>
+            ${tradeDraft.offJail ? '<div style="font-size:11.5px;font-weight:800;color:#c2410c;">+ 1 Justificante IES Gonzalo Nazareno</div>' : ''}
+          </div>
+          <div class="mp-rules-box">
+            <div class="mp-section-label">${escapeHtml(partner.name)} entrega</div>
+            <div style="font-family:var(--font-cond);font-size:24px;font-weight:700;color:#0e6f32;">${fmtMoney(tradeDraft.reqMoney)}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">${reqList || '<span style="font-size:11.5px;color:#8c9aab;font-weight:700;">Sin escrituras</span>'}</div>
+            ${tradeDraft.reqJail ? '<div style="font-size:11.5px;font-weight:800;color:#c2410c;">+ 1 Justificante IES Gonzalo Nazareno</div>' : ''}
+          </div>
+        </div>
+      </div>
+      <div class="mp-trade-footer">
+        <button type="button" onclick="window.app.tradeBack()" class="mp-btn mp-btn-ivory">Modificar oferta</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" onclick="document.getElementById('trade-modal').classList.add('hidden')" class="mp-btn mp-btn-danger">Rechazar</button>
+          <button type="button" onclick="window.app.commitTrade()" class="mp-btn mp-btn-green">${ICONS.check} Aceptar trato</button>
+        </div>
+      </div>
+    `;
+    return;
   }
-  if (partner.isBot) {
-    const val = ids => ids.reduce((s, id) => s + (state.props[id].mortgaged ? TILES[id].price * 0.6 : TILES[id].price * 1.15), 0);
-    if (offM + val(offP) < (reqM + val(reqP)) * 0.95) {
-      fb.textContent = `${partner.name} rechaza el trato: considera que pierde valor.`; fb.classList.remove('hidden'); return;
+
+  const myP = getTradableIds(cur.id);
+  const thP = getTradableIds(partner.id);
+  const { offTotal, reqTotal } = evaluateTradeValues();
+  const hasAnything = tradeDraft.offMoney > 0 || tradeDraft.reqMoney > 0 || tradeDraft.offProps.size > 0 || tradeDraft.reqProps.size > 0 || tradeDraft.offJail || tradeDraft.reqJail;
+
+  let moodClass = 'neutral';
+  let moodText = 'Añade efectivo o escrituras';
+  if (hasAnything) {
+    if (partner.isBot) {
+      if (reqTotal === 0 && offTotal > 0) {
+        moodClass = 'good'; moodText = `${escapeHtml(partner.name)} acepta el trato`;
+      } else if (offTotal >= reqTotal * 0.95) {
+        moodClass = 'good'; moodText = `Trato justo · ${escapeHtml(partner.name)} aceptará`;
+      } else if (offTotal >= reqTotal * 0.78) {
+        moodClass = 'warn'; moodText = 'Un poco corto · Añade algo más';
+      } else {
+        moodClass = 'bad'; moodText = `${escapeHtml(partner.name)} lo rechazará`;
+      }
+    } else {
+      moodClass = 'good'; moodText = `Listo para enviar a ${escapeHtml(partner.name)}`;
     }
   }
+
+  const tabsHtml = targets.map(t => `
+    <button type="button" onclick="window.app.tradeSelectPartner(${t.id})" class="mp-partner-tab ${t.id === partner.id ? 'active' : ''}">
+      <div class="mp-token-medallion" style="background:${t.color}">${renderTokenIcon(t.tokenId)}</div>
+      <div class="mp-partner-tab-info">
+        <div class="mp-partner-tab-name">${escapeHtml(t.name)}</div>
+        <div class="mp-partner-tab-sub">${fmtMoney(t.money)} · ${getOwnedTileIds(t.id).length} prop.</div>
+      </div>
+    </button>
+  `).join('');
+
+  container.innerHTML = `
+    <div class="mp-trade-partners mp-scroll">
+      <span class="mp-trade-partner-label">Negociar con</span>
+      ${tabsHtml}
+    </div>
+
+    <div class="mp-trade-grid mp-scroll">
+      ${renderTradeSide('off', cur, tradeDraft.offMoney, tradeDraft.offProps, tradeDraft.offJail, myP)}
+
+      <div class="mp-trade-center">
+        <div class="mp-trade-arrows">${ICONS.trade}</div>
+        <div class="mp-trade-val-card">
+          <div class="mp-trade-val-row"><span>Ofreces</span><b>${fmtMoney(offTotal)}</b></div>
+          <div class="mp-trade-val-row"><span>Pides</span><b>${fmtMoney(reqTotal)}</b></div>
+          <div class="mp-trade-mood ${moodClass}">${moodText}</div>
+        </div>
+      </div>
+
+      ${renderTradeSide('req', partner, tradeDraft.reqMoney, tradeDraft.reqProps, tradeDraft.reqJail, thP)}
+    </div>
+
+    <div class="mp-trade-footer">
+      <div class="mp-trade-error">${escapeHtml(tradeDraft.error || '')}</div>
+      <div style="display:flex;gap:8px;margin-left:auto;">
+        <button type="button" onclick="document.getElementById('trade-modal').classList.add('hidden')" class="mp-btn mp-btn-ivory">Cancelar</button>
+        <button type="button" onclick="window.app.proposeTrade()" ${hasAnything ? '' : 'disabled'} class="mp-btn mp-btn-green">${ICONS.trade} Proponer trato</button>
+      </div>
+    </div>
+  `;
+}
+
+function proposeTrade() {
+  if (!tradeDraft) return;
+  const cur = currentPlayer();
+  const partner = state.players[tradeDraft.partnerId];
+  const { offTotal, reqTotal } = evaluateTradeValues();
+  if (offTotal === 0 && reqTotal === 0) {
+    tradeDraft.error = 'Selecciona dinero o alguna escritura para negociar.';
+    renderTradeModal();
+    return;
+  }
+  if (partner.isBot) {
+    if (offTotal < reqTotal * 0.95) {
+      tradeDraft.error = `${partner.name} rechaza el trato: considera que pierde valor.`;
+      renderTradeModal();
+      return;
+    }
+    commitTrade();
+  } else {
+    tradeDraft.error = '';
+    tradeDraft.confirmMode = true;
+    renderTradeModal();
+  }
+}
+
+function commitTrade() {
+  if (!tradeDraft) return;
+  const cur = currentPlayer();
+  const partner = state.players[tradeDraft.partnerId];
+  const offM = Math.max(0, Math.min(cur.money, tradeDraft.offMoney));
+  const reqM = Math.max(0, Math.min(partner.money, tradeDraft.reqMoney));
+
   cur.money = cur.money - offM + reqM;
   partner.money = partner.money + offM - reqM;
-  offP.forEach(id => state.props[id].owner = partner.id);
-  reqP.forEach(id => state.props[id].owner = cur.id);
+  tradeDraft.offProps.forEach(id => { state.props[id].owner = partner.id; });
+  tradeDraft.reqProps.forEach(id => { state.props[id].owner = cur.id; });
+  if (tradeDraft.offJail && cur.jailCards > 0) { cur.jailCards--; partner.jailCards++; }
+  if (tradeDraft.reqJail && partner.jailCards > 0) { partner.jailCards--; cur.jailCards++; }
+
   playCashSound();
-  addLog('🤝', `Trato cerrado entre <b>${escapeHtml(cur.name)}</b> y <b>${escapeHtml(partner.name)}</b>.`);
+  addLog('TRATO', `Acuerdo cerrado entre <b>${escapeHtml(cur.name)}</b> y <b>${escapeHtml(partner.name)}</b>.`);
+  setBanner(`Trato cerrado entre <b>${escapeHtml(cur.name)}</b> y <b>${escapeHtml(partner.name)}</b>`);
   document.getElementById('trade-modal').classList.add('hidden');
+  tradeDraft = null;
   renderAll();
 }
 
 // =========================================================
-// SETUP, CAMERA & THEME CONTROLS
+// MONOPOLY PLUS LOBBY, CAMERA & THEME CONTROLS
 // =========================================================
 function renderSetupPlayers() {
   [2, 3, 4].forEach(n => {
     const btn = document.getElementById(`cnt-${n}`);
-    btn.className = `px-3.5 py-1.5 rounded-lg text-xs font-black cursor-pointer border ${setupConfig.count === n ? 'bg-red-600 text-white border-red-500' : 'bg-white/5 text-slate-200 border-white/15'}`;
+    if (btn) btn.classList.toggle('active', setupConfig.count === n);
   });
+  [1000, 1500, 2000].forEach(m => {
+    const btn = document.getElementById(`money-${m}`);
+    if (btn) btn.classList.toggle('active', setupConfig.startMoney === m);
+  });
+  const closeBtn = document.getElementById('setup-close-btn');
+  if (closeBtn) closeBtn.classList.toggle('hidden', !state);
+
   const container = document.getElementById('setup-players');
   container.innerHTML = '';
   for (let i = 0; i < setupConfig.count; i++) {
     const p = setupConfig.players[i];
     const row = document.createElement('div');
-    row.className = 'p-2.5 rounded-xl bg-black/35 border border-white/10 flex flex-wrap items-center gap-2';
+    row.className = 'mp-lobby-slot';
+    const tokenButtons = TOKEN_CATALOG.map((t, idx) => `
+      <button type="button" onclick="window.app.setToken(${i}, ${idx})"
+        class="mp-token-opt ${p.tokenIdx === idx ? 'active' : ''}"
+        style="background:${t.color}" title="${escapeHtml(t.label)}">
+        ${renderTokenIcon(t.id)}
+      </button>
+    `).join('');
+
     row.innerHTML = `
-      <select onchange="window.app.setToken(${i}, Number(this.value))" class="px-2 py-1.5 rounded-lg bg-slate-800 border border-white/15 text-white text-xs font-bold">
-        ${TOKEN_CATALOG.map((t, idx) => `<option value="${idx}" ${p.tokenIdx === idx ? 'selected' : ''}>${t.emoji} ${t.label}</option>`).join('')}
-      </select>
-      <input type="text" value="${escapeHtml(p.name)}" oninput="window.app.setName(${i}, this.value)" class="flex-1 min-w-[100px] px-2.5 py-1.5 rounded-lg bg-slate-800 border border-white/15 text-white text-xs font-bold" />
-      <select onchange="window.app.setBot(${i}, this.value === 'bot')" class="px-2 py-1.5 rounded-lg bg-slate-800 border border-white/15 text-white text-xs font-bold">
-        <option value="human" ${!p.isBot ? 'selected' : ''}>👤 Humano</option>
-        <option value="bot" ${p.isBot ? 'selected' : ''}>🤖 Bot IA</option>
-      </select>
+      <div class="mp-lobby-slot-top">
+        <input type="text" value="${escapeHtml(p.name)}" oninput="window.app.setName(${i}, this.value)"
+          placeholder="Jugador ${i + 1}" class="mp-lobby-name" />
+        <button type="button" onclick="window.app.toggleBot(${i})" class="mp-role-pill ${p.isBot ? '' : 'human'}">
+          ${p.isBot ? 'CPU' : 'Humano'}
+        </button>
+      </div>
+      <div class="mp-token-picker">${tokenButtons}</div>
     `;
     container.appendChild(row);
   }
 }
 
 function startNewGame() {
-  const startMoney = parseInt(document.getElementById('opt-start-money').value, 10) || 1500;
   const freeParkingPot = document.getElementById('opt-free-parking').checked;
-  state = createInitialState(setupConfig.players.slice(0, setupConfig.count), startMoney, freeParkingPot);
-  addLog('🎉', '¡Arranca <b>Monopoly Dos Hermanas 3D</b>! 3 estaciones: <b>Privé</b>, <b>La B3</b> y <b>Club Kristal</b>.');
+  state = createInitialState(setupConfig.players.slice(0, setupConfig.count), setupConfig.startMoney, freeParkingPot);
+  addLog('INICIO', 'Arranca <b>Monopoly Dos Hermanas 3D</b>. Estaciones: <b>Privé</b>, <b>La B3</b> y <b>Club Kristal</b>.');
   document.getElementById('setup-modal').classList.add('hidden');
   document.getElementById('victory-modal').classList.add('hidden');
 
   const first = currentPlayer();
-  setBanner(`Turno de ${first.emoji} <b>${escapeHtml(first.name)}</b> — Arrastra para rotar el tablero 3D`);
+  setBanner(`Turno de <b>${escapeHtml(first.name)}</b> — Arrastra para rotar el tablero 3D`);
   renderAll();
   scene3d.setCameraPreset('overview', 0);
+  ['auto', 'overview', 'street'].forEach(m => {
+    const b = document.getElementById(`cam-${m}`);
+    if (b) b.classList.toggle('active', m === 'overview');
+  });
   if (first.isBot) setTimeout(() => runBotTurn(), 800);
 }
 
-const THEME_LABELS = {
-  day: '☀️ Tarde',
-  sunset: '🌅 Atardecer',
-  night: '🌙 Noche',
-  galaxy: '🌌 Galaxia'
+const THEME_META = {
+  day:    { label: 'Tarde',     dot: '#38bdf8' },
+  sunset: { label: 'Atardecer', dot: '#fb923c' },
+  night:  { label: 'Noche',     dot: '#1e3a8a' },
+  galaxy: { label: 'Galaxia',   dot: '#7c3aed' }
 };
 
 function setTheme(themeId) {
   scene3d.setTheme(themeId);
+  const meta = THEME_META[themeId] || THEME_META.day;
   const label = document.getElementById('theme-btn-label');
-  if (label) label.textContent = THEME_LABELS[themeId] || '☀️ Fondo';
+  const dot = document.getElementById('theme-dot');
+  if (label) label.textContent = meta.label;
+  if (dot) dot.style.background = meta.dot;
+
   ['day', 'sunset', 'night', 'galaxy'].forEach((id) => {
     const active = id === themeId;
     const popBtn = document.getElementById(`th-${id}`);
-    if (popBtn) {
-      popBtn.className = `w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-white/15 cursor-pointer ${active ? 'bg-amber-500 text-slate-950' : 'text-white'}`;
-    }
+    if (popBtn) popBtn.classList.toggle('active', active);
     const setupBtn = document.getElementById(`setup-th-${id}`);
-    if (setupBtn) {
-      setupBtn.className = `py-1.5 px-2 rounded-lg text-xs font-bold border cursor-pointer ${active ? 'border-amber-400 bg-amber-500 text-slate-950' : 'border-white/15 bg-white/5 text-white'}`;
-    }
+    if (setupBtn) setupBtn.classList.toggle('active', active);
   });
   const pop = document.getElementById('theme-popover');
   if (pop) pop.classList.add('hidden');
@@ -1271,8 +1655,7 @@ function setCam(mode) {
   scene3d.setCameraPreset(mode, pos);
   ['auto', 'overview', 'street'].forEach(m => {
     const b = document.getElementById(`cam-${m}`);
-    if (b) b.classList.toggle('bg-amber-500', m === mode);
-    if (b) b.classList.toggle('text-slate-950', m === mode);
+    if (b) b.classList.toggle('active', m === mode);
   });
 }
 
@@ -1280,6 +1663,26 @@ function toggleDrawer() {
   drawerOpen = !drawerOpen;
   document.getElementById('mobile-drawer').classList.toggle('hidden', !drawerOpen);
 }
+
+function toggleHistory() {
+  historyOpen = !historyOpen;
+  document.getElementById('history-drawer').classList.toggle('hidden', !historyOpen);
+  document.getElementById('btn-history').classList.toggle('active', historyOpen);
+}
+
+function syncSoundButton() {
+  const btn = document.getElementById('btn-sound');
+  if (btn) btn.innerHTML = soundEnabled ? ICONS.soundOn : ICONS.soundOff;
+}
+
+// Close theme popover on outside click
+document.addEventListener('click', (e) => {
+  const wrap = document.querySelector('.mp-theme-wrap');
+  const pop = document.getElementById('theme-popover');
+  if (wrap && pop && !wrap.contains(e.target)) {
+    pop.classList.add('hidden');
+  }
+});
 
 // Expose global controls for inline handlers
 window.app = {
@@ -1292,8 +1695,39 @@ window.app = {
   openProps: openPropertiesModal,
   renderProps: renderPropertiesModal,
   openTrade: openTradeModal,
-  renderTrade: renderTradeModal,
-  execTrade: executeTrade,
+  tradeSelectPartner: (id) => { resetTradeDraft(id); renderTradeModal(); },
+  tradeSetMoney: (side, val) => {
+    if (!tradeDraft) return;
+    const p = side === 'off' ? currentPlayer() : state.players[tradeDraft.partnerId];
+    const clean = Math.max(0, Math.min(p.money, Math.round(val || 0)));
+    if (side === 'off') tradeDraft.offMoney = clean;
+    else tradeDraft.reqMoney = clean;
+    tradeDraft.error = '';
+    renderTradeModal();
+  },
+  tradeAddMoney: (side, delta) => {
+    if (!tradeDraft) return;
+    const curVal = side === 'off' ? tradeDraft.offMoney : tradeDraft.reqMoney;
+    window.app.tradeSetMoney(side, curVal + delta);
+  },
+  tradeToggleProp: (side, tileId) => {
+    if (!tradeDraft) return;
+    const set = side === 'off' ? tradeDraft.offProps : tradeDraft.reqProps;
+    if (set.has(tileId)) set.delete(tileId);
+    else set.add(tileId);
+    tradeDraft.error = '';
+    renderTradeModal();
+  },
+  tradeToggleJail: (side) => {
+    if (!tradeDraft) return;
+    if (side === 'off') tradeDraft.offJail = !tradeDraft.offJail;
+    else tradeDraft.reqJail = !tradeDraft.reqJail;
+    tradeDraft.error = '';
+    renderTradeModal();
+  },
+  tradeBack: () => { if (tradeDraft) { tradeDraft.confirmMode = false; renderTradeModal(); } },
+  proposeTrade,
+  commitTrade,
   inspect: openTileInspector,
   buildHouse,
   sellHouse,
@@ -1301,20 +1735,23 @@ window.app = {
   unmortgage: unmortgageProp,
   openSetup: () => { renderSetupPlayers(); document.getElementById('setup-modal').classList.remove('hidden'); },
   setCount: (n) => { setupConfig.count = n; renderSetupPlayers(); },
-  setToken: (i, idx) => { setupConfig.players[i].tokenIdx = idx; },
+  setStartMoney: (m) => { setupConfig.startMoney = m; renderSetupPlayers(); },
+  setToken: (i, idx) => { setupConfig.players[i].tokenIdx = idx; renderSetupPlayers(); },
   setName: (i, val) => { setupConfig.players[i].name = val; },
-  setBot: (i, b) => { setupConfig.players[i].isBot = b; },
+  toggleBot: (i) => { setupConfig.players[i].isBot = !setupConfig.players[i].isBot; renderSetupPlayers(); },
   startNewGame,
   setTheme,
   toggleThemeMenu,
   setCam,
   toggleDrawer,
+  toggleHistory,
   toggleSound: () => {
     soundEnabled = !soundEnabled;
-    document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+    syncSoundButton();
   }
 };
 
-// Bootstrap 3D World immediately behind setup modal!
+// Bootstrap 3D World behind Monopoly Plus Lobby
+syncSoundButton();
 scene3d = new Monopoly3DScene(document.getElementById('canvas-root'), (tileId) => openTileInspector(tileId));
 renderSetupPlayers();
