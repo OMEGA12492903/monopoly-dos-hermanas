@@ -869,11 +869,11 @@ function checkVictory() {
         <div class="mp-victory-crown" style="background:${w.color}">
           ${renderTokenIcon(w.tokenId)}
         </div>
-        <div style="font-family:var(--font-cond);font-size:26px;font-weight:700;text-transform:uppercase;color:#16202c;">
+        <div style="font-family:var(--font-cond);font-size:26px;font-weight:700;text-transform:uppercase;color:#ffffff;">
           ${escapeHtml(w.name)} domina Dos Hermanas
         </div>
-        <div style="font-size:13px;font-weight:600;color:#5a6878;">
-          Termina con <b style="color:#0e6f32;">${fmtMoney(w.money)}</b> y <b>${getOwnedTileIds(w.id).length} propiedades</b> en ${state.turnNumber} rondas.
+        <div style="font-size:13px;font-weight:600;color:rgba(226,236,245,0.82);">
+          Termina con <b style="color:#fde047;">${fmtMoney(w.money)}</b> y <b style="color:#ffffff;">${getOwnedTileIds(w.id).length} propiedades</b> en ${state.turnNumber} rondas.
         </div>
         <button onclick="document.getElementById('victory-modal').classList.add('hidden'); window.app.openSetup();" class="mp-btn mp-btn-green" style="width:100%;margin-top:6px;">
           Jugar otra partida
@@ -1071,12 +1071,12 @@ function showBuyModal(player, tile, grantExtraRoll) {
     <div class="mp-buy-tray">
       <div class="mp-buy-price-row">
         <div>
-          <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#5a6878;">Precio de compra</div>
+          <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:rgba(226,236,245,0.74);">Precio de compra</div>
           <div class="mp-buy-price-big">${fmtMoney(tile.price)}</div>
         </div>
         <div style="text-align:right;">
-          <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#5a6878;">Tu saldo</div>
-          <div style="font-size:13px;font-weight:800;color:${canAfford ? '#0e6f32' : '#dc1f26'};">
+          <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:rgba(226,236,245,0.74);">Tu saldo</div>
+          <div style="font-size:13px;font-weight:800;color:${canAfford ? '#4ade80' : '#f87171'};">
             ${fmtMoney(player.money)} ${canAfford ? `→ ${fmtMoney(afterMoney)}` : '(Insuficiente)'}
           </div>
         </div>
@@ -1339,7 +1339,7 @@ function openTileInspector(tileId) {
           <h3 class="mp-modal-title">${specialIcon} <span>${escapeHtml(tile.name)}</span></h3>
         </div>
         <div style="padding:18px;display:flex;flex-direction:column;gap:14px;">
-          <p style="margin:0;font-size:13px;font-weight:600;line-height:1.5;color:#24303e;">${desc[tile.type] || ''}</p>
+          <p style="margin:0;font-size:13px;font-weight:600;line-height:1.5;color:#f1f5f9;">${desc[tile.type] || ''}</p>
           <button onclick="document.getElementById('tile-modal').classList.add('hidden')" class="mp-btn mp-btn-ivory" style="width:100%;">Cerrar</button>
         </div>
       </div>
@@ -1369,18 +1369,18 @@ function renderPropertiesModal() {
       <div style="display:flex;align-items:center;gap:9px;">
         <div class="mp-token-medallion" style="background:${cur.color};width:30px;height:30px;">${renderTokenIcon(cur.tokenId)}</div>
         <div>
-          <div style="font-size:13px;font-weight:900;color:#16202c;">${escapeHtml(cur.name)}</div>
-          <div style="font-size:11px;font-weight:700;color:#5a6878;">${owned.length} escrituras en cartera</div>
+          <div style="font-size:13px;font-weight:900;color:#ffffff;">${escapeHtml(cur.name)}</div>
+          <div style="font-size:11px;font-weight:700;color:rgba(226,236,245,0.74);">${owned.length} escrituras en cartera</div>
         </div>
       </div>
-      <div style="font-family:var(--font-cond);font-size:22px;font-weight:700;color:#0e6f32;">${fmtMoney(cur.money)}</div>
+      <div style="font-family:var(--font-cond);font-size:22px;font-weight:700;color:#fde047;">${fmtMoney(cur.money)}</div>
     </div>
   `;
 
   if (owned.length === 0) {
     body.innerHTML = `
       ${topBar}
-      <div style="padding:36px 20px;text-align:center;color:#5a6878;font-size:13px;font-weight:700;">
+      <div style="padding:36px 20px;text-align:center;color:rgba(226,236,245,0.78);font-size:13px;font-weight:700;">
         Todavía no tienes escrituras. Compra calles de Dos Hermanas o estaciones nocturnas (Privé, La B3, Club Kristal) al caer en ellas.
       </div>
     `;
@@ -1584,29 +1584,29 @@ function renderTradeModal() {
 
   // Human-to-Human Confirmation Step
   if (tradeDraft.confirmMode) {
-    const offList = [...tradeDraft.offProps].map(id => `<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:6px;background:#fff;border:1.5px solid #cbd5e1;font-size:11.5px;font-weight:800;"><span style="width:9px;height:9px;border-radius:2px;background:${GROUP_COLORS[TILES[id].group].bg};"></span>${escapeHtml(TILES[id].name)}</span>`).join('');
-    const reqList = [...tradeDraft.reqProps].map(id => `<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:6px;background:#fff;border:1.5px solid #cbd5e1;font-size:11.5px;font-weight:800;"><span style="width:9px;height:9px;border-radius:2px;background:${GROUP_COLORS[TILES[id].group].bg};"></span>${escapeHtml(TILES[id].name)}</span>`).join('');
+    const offList = [...tradeDraft.offProps].map(id => `<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:6px;background:rgba(255,255,255,0.12);border:1.5px solid rgba(255,255,255,0.3);color:#ffffff;font-size:11.5px;font-weight:800;"><span style="width:9px;height:9px;border-radius:2px;background:${GROUP_COLORS[TILES[id].group].bg};"></span>${escapeHtml(TILES[id].name)}</span>`).join('');
+    const reqList = [...tradeDraft.reqProps].map(id => `<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:6px;background:rgba(255,255,255,0.12);border:1.5px solid rgba(255,255,255,0.3);color:#ffffff;font-size:11.5px;font-weight:800;"><span style="width:9px;height:9px;border-radius:2px;background:${GROUP_COLORS[TILES[id].group].bg};"></span>${escapeHtml(TILES[id].name)}</span>`).join('');
 
     container.innerHTML = `
       <div style="padding:20px 18px;display:flex;flex-direction:column;gap:14px;">
         <div style="text-align:center;">
-          <div style="font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:0.08em;color:#dc1f26;">Decisión de ${escapeHtml(partner.name)}</div>
-          <div style="font-family:var(--font-cond);font-size:24px;font-weight:700;color:#16202c;margin-top:2px;">
+          <div style="font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:0.08em;color:#fde047;">Decisión de ${escapeHtml(partner.name)}</div>
+          <div style="font-family:var(--font-cond);font-size:24px;font-weight:700;color:#ffffff;margin-top:2px;">
             ${escapeHtml(cur.name)} te propone este intercambio
           </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
           <div class="mp-rules-box">
             <div class="mp-section-label">${escapeHtml(cur.name)} entrega</div>
-            <div style="font-family:var(--font-cond);font-size:24px;font-weight:700;color:#0e6f32;">${fmtMoney(tradeDraft.offMoney)}</div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;">${offList || '<span style="font-size:11.5px;color:#8c9aab;font-weight:700;">Sin escrituras</span>'}</div>
-            ${tradeDraft.offJail ? '<div style="font-size:11.5px;font-weight:800;color:#c2410c;">+ 1 Justificante IES Gonzalo Nazareno</div>' : ''}
+            <div style="font-family:var(--font-cond);font-size:24px;font-weight:700;color:#fde047;">${fmtMoney(tradeDraft.offMoney)}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">${offList || '<span style="font-size:11.5px;color:rgba(226,236,245,0.7);font-weight:700;">Sin escrituras</span>'}</div>
+            ${tradeDraft.offJail ? '<div style="font-size:11.5px;font-weight:800;color:#fdba74;">+ 1 Justificante IES Gonzalo Nazareno</div>' : ''}
           </div>
           <div class="mp-rules-box">
             <div class="mp-section-label">${escapeHtml(partner.name)} entrega</div>
-            <div style="font-family:var(--font-cond);font-size:24px;font-weight:700;color:#0e6f32;">${fmtMoney(tradeDraft.reqMoney)}</div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;">${reqList || '<span style="font-size:11.5px;color:#8c9aab;font-weight:700;">Sin escrituras</span>'}</div>
-            ${tradeDraft.reqJail ? '<div style="font-size:11.5px;font-weight:800;color:#c2410c;">+ 1 Justificante IES Gonzalo Nazareno</div>' : ''}
+            <div style="font-family:var(--font-cond);font-size:24px;font-weight:700;color:#fde047;">${fmtMoney(tradeDraft.reqMoney)}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">${reqList || '<span style="font-size:11.5px;color:rgba(226,236,245,0.7);font-weight:700;">Sin escrituras</span>'}</div>
+            ${tradeDraft.reqJail ? '<div style="font-size:11.5px;font-weight:800;color:#fdba74;">+ 1 Justificante IES Gonzalo Nazareno</div>' : ''}
           </div>
         </div>
       </div>
