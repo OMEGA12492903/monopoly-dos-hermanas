@@ -423,7 +423,7 @@ export class Monopoly3DScene {
       new THREE.Vector3(Math.random() * 6, Math.random() * 6, Math.random() * 6),
       new THREE.Vector3(Math.random() * 6, Math.random() * 6, Math.random() * 6)
     ];
-    this.diceAnim = { elapsed: 0, duration: 0.9, starts, targets, startRots, onComplete };
+    this.diceAnim = { elapsed: 0, duration: 1.55, starts, targets, startRots, onComplete };
   }
 
   buildActiveHalo() {
@@ -559,13 +559,17 @@ export class Monopoly3DScene {
     return this.hopAnims.some(h => h.playerId === playerId);
   }
 
-  animateTokenStep(playerId, toTileId, inJail, slotIndex, onDone) {
+  animateTokenStep(playerId, toTileId, inJail, slotIndex, onDone, isLongJump = false) {
     const mesh = this.tokenMeshes[playerId];
     if (!mesh) { if (onDone) onDone(); return; }
     const start = mesh.position.clone();
     const end = this.getSlotPosition(toTileId, inJail, slotIndex);
     if (this.cameraMode === 'auto') this.focusCameraOnTile(toTileId);
-    this.hopAnims.push({ playerId, mesh, start, end, elapsed: 0, duration: 0.21, peak: inJail ? 1.85 : 0.72, onDone });
+    const dist = start.distanceTo(end);
+    const longMove = isLongJump || inJail || dist > 2.6;
+    const duration = longMove ? 0.85 : 0.36;
+    const peak = longMove ? 1.85 : 0.56;
+    this.hopAnims.push({ playerId, mesh, start, end, elapsed: 0, duration, peak, onDone });
   }
 
   focusCameraOnTile(tileId) {
@@ -852,23 +856,23 @@ export class Monopoly3DScene {
       const a = this.diceAnim;
       a.elapsed += dt;
       const u = Math.min(1, a.elapsed / a.duration);
-      const easeOut = 1 - Math.pow(1 - u, 3);
-      const bounce = u < 0.55
-        ? Math.sin((u / 0.55) * Math.PI) * 2.6
-        : u < 0.82
-        ? Math.sin(((u - 0.55) / 0.27) * Math.PI) * 0.85
-        : Math.sin(((u - 0.82) / 0.18) * Math.PI) * 0.22;
+      const easeOut = 1 - Math.pow(1 - u, 2.6);
+      const bounce = u < 0.52
+        ? Math.sin((u / 0.52) * Math.PI) * 2.15
+        : u < 0.80
+        ? Math.sin(((u - 0.52) / 0.28) * Math.PI) * 0.68
+        : Math.sin(((u - 0.80) / 0.20) * Math.PI) * 0.16;
 
       [0, 1].forEach((i) => {
         const m = this.diceMeshes[i];
         m.position.lerpVectors(a.starts[i], a.targets[i].pos, easeOut);
         m.position.y = a.targets[i].pos.y + bounce;
         const targetEuler = this.getEulerForDieFace(a.targets[i].num, a.targets[i].yaw);
-        if (u < 0.78) {
-          const spin = (1 - u) * 14;
-          m.rotation.set(a.startRots[i].x + spin, a.startRots[i].y + spin * 1.3, a.startRots[i].z + spin * 0.8, 'YXZ');
+        if (u < 0.74) {
+          const spin = (1 - u) * 9.5;
+          m.rotation.set(a.startRots[i].x + spin, a.startRots[i].y + spin * 1.2, a.startRots[i].z + spin * 0.75, 'YXZ');
         } else {
-          const settle = (u - 0.78) / 0.22;
+          const settle = (u - 0.74) / 0.26;
           m.rotation.x = THREE.MathUtils.lerp(m.rotation.x, targetEuler.x, settle);
           m.rotation.y = THREE.MathUtils.lerp(m.rotation.y, targetEuler.y, settle);
           m.rotation.z = THREE.MathUtils.lerp(m.rotation.z, targetEuler.z, settle);
@@ -890,9 +894,10 @@ export class Monopoly3DScene {
       const h = this.hopAnims[i];
       h.elapsed += dt;
       const u = Math.min(1, h.elapsed / h.duration);
-      h.mesh.position.lerpVectors(h.start, h.end, u);
+      const smoothU = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      h.mesh.position.lerpVectors(h.start, h.end, smoothU);
       h.mesh.position.y = BOARD_TOP_Y + Math.sin(u * Math.PI) * h.peak;
-      const stretch = 1 + Math.sin(u * Math.PI) * 0.16;
+      const stretch = 1 + Math.sin(u * Math.PI) * 0.11;
       h.mesh.scale.set(1 / Math.sqrt(stretch), stretch, 1 / Math.sqrt(stretch));
       if (u >= 1) {
         h.mesh.position.copy(h.end);

@@ -45,8 +45,8 @@ function playTone(freq, dur = 0.08, type = 'sine', vol = 0.07, delay = 0) {
 }
 
 function playDiceSound() {
-  [0, 0.14, 0.28, 0.45, 0.62].forEach((d, i) => {
-    playTone(220 + i * 45 + Math.random() * 60, 0.055, 'triangle', 0.09, d);
+  [0.14, 0.42, 0.80, 1.12, 1.34].forEach((d, i) => {
+    playTone(210 + i * 42 + Math.random() * 50, 0.06, 'triangle', 0.085 - i * 0.01, d);
   });
 }
 function playStepSound() { playTone(520, 0.045, 'triangle', 0.055); }
@@ -392,13 +392,15 @@ function performRoll() {
   state.phase = 'MOVING';
   const d1 = 1 + Math.floor(Math.random() * 6);
   const d2 = 1 + Math.floor(Math.random() * 6);
-  state.dice = [d1, d2];
   renderAll();
   setBanner(`<b>${escapeHtml(p.name)}</b> lanza los dados...`);
   playDiceSound();
 
   scene3d.rollDice3D(d1, d2, () => {
-    resolveDiceRoll(d1, d2);
+    state.dice = [d1, d2];
+    renderAll();
+    setBanner(`<b>${escapeHtml(p.name)}</b> saca <b>${d1} + ${d2} = ${d1 + d2}</b>${d1 === d2 ? ' (¡Dobles!)' : ''}`);
+    setTimeout(() => resolveDiceRoll(d1, d2), 450);
   });
 }
 
@@ -460,7 +462,7 @@ function animateSteps3D(player, steps, grantExtraRoll) {
   let rem = steps;
   const doNext = () => {
     if (rem <= 0) {
-      handleLanding(player, grantExtraRoll);
+      setTimeout(() => handleLanding(player, grantExtraRoll), 260);
       return;
     }
     rem--;
@@ -476,7 +478,8 @@ function animateSteps3D(player, steps, grantExtraRoll) {
     const slotIdx = state.players.filter(o => !o.bankrupt && o.id !== player.id && o.pos === player.pos && !o.inJail).length;
     scene3d.animateTokenStep(player.id, player.pos, false, slotIdx, () => {
       renderAll();
-      doNext();
+      if (rem > 0) setTimeout(doNext, 75);
+      else doNext();
     });
   };
   doNext();
@@ -491,8 +494,8 @@ function moveDirectlyTo(player, targetId, passGoBonus = true, grantExtraRoll = f
   player.pos = targetId;
   scene3d.animateTokenStep(player.id, targetId, false, 0, () => {
     renderAll();
-    handleLanding(player, grantExtraRoll);
-  });
+    setTimeout(() => handleLanding(player, grantExtraRoll), 260);
+  }, true);
 }
 
 function sendToJail(player) {
