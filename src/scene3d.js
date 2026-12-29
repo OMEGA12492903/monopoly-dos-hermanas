@@ -157,11 +157,11 @@ export class Monopoly3DScene {
       new THREE.Color(0x67e8f9)
     ];
     for (let i = 0; i < starCount; i++) {
-      const r = 16 + Math.random() * 44;
+      const r = 13 + Math.random() * 34;
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
       starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      starPos[i * 3 + 1] = r * Math.cos(phi) * 0.7 + 4;
+      starPos[i * 3 + 1] = r * Math.cos(phi) * 0.6 - 2;
       starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
       const col = palette[i % palette.length];
       starCol[i * 3] = col.r; starCol[i * 3 + 1] = col.g; starCol[i * 3 + 2] = col.b;
@@ -170,65 +170,65 @@ export class Monopoly3DScene {
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
     starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
     const starMat = new THREE.PointsMaterial({
-      size: 0.34,
+      size: 0.36,
       vertexColors: true,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.95,
       fog: false
     });
     this.starPoints = new THREE.Points(starGeo, starMat);
     this.galaxyGroup.add(this.starPoints);
 
-    // Distant Ringed Planet (Saturn-style)
+    // Distant Ringed Planet (Saturn-style) positioned visibly behind top-left of board!
     const saturn = new THREE.Group();
-    saturn.position.set(-24, 15, -30);
+    saturn.position.set(-13.5, -1.5, -12.5);
     saturn.add(new THREE.Mesh(
-      new THREE.SphereGeometry(2.7, 24, 20),
-      new THREE.MeshStandardMaterial({ color: 0xe7b97c, roughness: 0.55, metalness: 0.1, emissive: 0x4a2f16, emissiveIntensity: 0.35 })
+      new THREE.SphereGeometry(2.1, 24, 20),
+      new THREE.MeshStandardMaterial({ color: 0xe7b97c, roughness: 0.5, metalness: 0.12, emissive: 0x5c3a18, emissiveIntensity: 0.45 })
     ));
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(3.6, 5.8, 40),
-      new THREE.MeshBasicMaterial({ color: 0xfde68a, side: THREE.DoubleSide, transparent: true, opacity: 0.48, fog: false })
+      new THREE.RingGeometry(2.8, 4.6, 40),
+      new THREE.MeshBasicMaterial({ color: 0xfde68a, side: THREE.DoubleSide, transparent: true, opacity: 0.55, fog: false })
     );
-    ring.rotation.x = Math.PI * 0.42;
-    ring.rotation.y = 0.28;
+    ring.rotation.x = Math.PI * 0.4;
+    ring.rotation.y = 0.32;
     saturn.add(ring);
     this.saturnMesh = saturn;
     this.galaxyGroup.add(saturn);
 
-    // Distant Cyan-Blue Cosmic Planet
+    // Distant Cyan-Blue Cosmic Planet visibly behind top-right of board!
     const icePlanet = new THREE.Mesh(
-      new THREE.SphereGeometry(1.7, 20, 16),
-      new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.45, emissive: 0x0c4a6e, emissiveIntensity: 0.55 })
+      new THREE.SphereGeometry(1.4, 20, 16),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4, emissive: 0x0369a1, emissiveIntensity: 0.65 })
     );
-    icePlanet.position.set(28, 18, -26);
+    icePlanet.position.set(14.5, -2.0, -11.5);
     this.galaxyGroup.add(icePlanet);
 
     // Subtle glowing cosmic aura ring beneath the floating board
     const cosmicRing = new THREE.Mesh(
-      new THREE.RingGeometry(9.6, 12.6, 64),
-      new THREE.MeshBasicMaterial({ color: 0x6366f1, side: THREE.DoubleSide, transparent: true, opacity: 0.14, fog: false })
+      new THREE.RingGeometry(9.2, 12.2, 64),
+      new THREE.MeshBasicMaterial({ color: 0x818cf8, side: THREE.DoubleSide, transparent: true, opacity: 0.18, fog: false })
     );
     cosmicRing.rotation.x = -Math.PI / 2;
-    cosmicRing.position.y = -0.42;
+    cosmicRing.position.y = -0.45;
     this.galaxyGroup.add(cosmicRing);
     this.scene.add(this.galaxyGroup);
 
-    // Drifting Soft 3D Clouds
+    // Drifting Soft 3D Clouds framing the floating board in Day & Sunset!
     this.clouds = [];
-    this.cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, transparent: true, opacity: 0.85 });
-    for (let i = 0; i < 8; i++) {
+    this.cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, transparent: true, opacity: 0.88 });
+    for (let i = 0; i < 10; i++) {
       const cg = new THREE.Group();
-      const s = 0.85 + (i % 3) * 0.3;
-      cg.add(new THREE.Mesh(new THREE.SphereGeometry(1.1 * s, 10, 8), this.cloudMat));
-      cg.add(new THREE.Mesh(new THREE.SphereGeometry(0.85 * s, 10, 8), this.cloudMat).translateX(1.0 * s).translateY(-0.14));
-      cg.add(new THREE.Mesh(new THREE.SphereGeometry(0.8 * s, 10, 8), this.cloudMat).translateX(-0.92 * s).translateY(-0.16));
-      cg.scale.set(1.25, 0.52, 0.9);
-      const ang = (i / 8) * Math.PI * 2;
-      const dist = 22 + (i % 3) * 6;
-      cg.position.set(Math.cos(ang) * dist, 15 + (i % 3) * 3, Math.sin(ang) * dist);
+      const s = 0.9 + (i % 3) * 0.32;
+      cg.add(new THREE.Mesh(new THREE.SphereGeometry(1.05 * s, 10, 8), this.cloudMat));
+      cg.add(new THREE.Mesh(new THREE.SphereGeometry(0.8 * s, 10, 8), this.cloudMat).translateX(0.95 * s).translateY(-0.12));
+      cg.add(new THREE.Mesh(new THREE.SphereGeometry(0.76 * s, 10, 8), this.cloudMat).translateX(-0.88 * s).translateY(-0.14));
+      cg.scale.set(1.3, 0.5, 0.92);
+      const ang = (i / 10) * Math.PI * 2;
+      const dist = 12.8 + (i % 3) * 3.8;
+      cg.position.set(Math.cos(ang) * dist, -2.8 + (i % 3) * 1.4, Math.sin(ang) * dist);
       this.scene.add(cg);
-      this.clouds.push({ mesh: cg, speed: 0.012 + (i % 3) * 0.005, ang, dist });
+      this.clouds.push({ mesh: cg, speed: 0.014 + (i % 3) * 0.005, ang, dist });
     }
 
     this.hemiLight = new THREE.HemisphereLight(0xf5faff, 0x8b7153, 0.82);
@@ -268,12 +268,11 @@ export class Monopoly3DScene {
     addNL(0xfef08a, 3.2, 2.0, -3.2);    // Feria Noria
     addNL(0x38bdf8, -3.0, 1.6, -3.0);   // Parque de la Alquería
 
-    // Clean warm sunlit wooden studio table beneath the beveled board (hidden in Galaxy so board floats!)
-    const tableGeo = new THREE.CylinderGeometry(34, 34, 0.6, 48);
-    this.tableMat = new THREE.MeshStandardMaterial({ color: 0x2c1d13, roughness: 0.72, metalness: 0.08 });
-    this.tableMesh = new THREE.Mesh(tableGeo, this.tableMat);
-    this.tableMesh.position.y = -0.62;
-    this.tableMesh.receiveShadow = true;
+    // Subtle compact floating pedestal ring right under the board (never hides the sky/galaxy!)
+    this.tableMat = new THREE.MeshStandardMaterial({ color: 0x2c1d13, roughness: 0.72, metalness: 0.12 });
+    this.tableMesh = new THREE.Mesh(new THREE.CylinderGeometry(8.2, 7.6, 0.25, 48), this.tableMat);
+    this.tableMesh.position.y = -0.5;
+    this.tableMesh.visible = false;
     this.scene.add(this.tableMesh);
   }
 
@@ -630,7 +629,7 @@ export class Monopoly3DScene {
     this.moonMesh.visible = themeId === 'night';
     this.sunsetSunMesh.visible = isSunset;
     this.galaxyGroup.visible = themeId === 'galaxy';
-    this.tableMesh.visible = themeId !== 'galaxy';
+    this.tableMesh.visible = false;
 
     // Clouds visibility & tint
     this.clouds.forEach(c => { c.mesh.visible = themeId !== 'galaxy'; });

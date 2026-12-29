@@ -336,98 +336,106 @@ export function createSkyTexture(theme = 'day') {
   const g = ctx.createLinearGradient(0, 0, 0, 512);
 
   if (theme === 'night') {
-    g.addColorStop(0, '#030714');
-    g.addColorStop(0.5, '#0c1638');
-    g.addColorStop(0.84, '#1a2452');
-    g.addColorStop(1, '#181636');
+    g.addColorStop(0, '#040818');
+    g.addColorStop(0.45, '#0b1538');
+    g.addColorStop(0.72, '#132252');
+    g.addColorStop(1, '#070d24');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 1024, 512);
-    for (let i = 0; i < 650; i++) {
-      const r = Math.random() < 0.12 ? 1.8 : 0.9;
+    for (let i = 0; i < 1000; i++) {
+      const r = Math.random() < 0.14 ? 1.9 : 0.95;
       ctx.fillStyle = `rgba(255,255,255,${0.35 + Math.random() * 0.65})`;
-      ctx.beginPath(); ctx.arc(Math.random() * 1024, Math.random() * 360, r, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(Math.random() * 1024, Math.random() * 512, r, 0, Math.PI * 2); ctx.fill();
     }
   } else if (theme === 'sunset') {
-    g.addColorStop(0, '#1e2b58');
-    g.addColorStop(0.32, '#5b3b6e');
-    g.addColorStop(0.58, '#c25a52');
-    g.addColorStop(0.78, '#f0944d');
-    g.addColorStop(0.92, '#fdd27c');
-    g.addColorStop(1, '#f7b267');
+    g.addColorStop(0, '#1e2756');
+    g.addColorStop(0.28, '#5f376e');
+    g.addColorStop(0.52, '#c85850');
+    g.addColorStop(0.72, '#f2954e');
+    g.addColorStop(0.88, '#f8be6c');
+    g.addColorStop(1, '#9c433e');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 1024, 512);
-    // Soft sun horizon glow
-    const sunG = ctx.createRadialGradient(280, 390, 10, 280, 390, 240);
-    sunG.addColorStop(0, 'rgba(255, 246, 200, 0.85)');
-    sunG.addColorStop(0.35, 'rgba(255, 190, 100, 0.35)');
-    sunG.addColorStop(1, 'rgba(255, 140, 60, 0)');
-    ctx.fillStyle = sunG;
-    ctx.fillRect(0, 0, 1024, 512);
-    // A few early dusk stars near zenith
-    for (let i = 0; i < 90; i++) {
-      ctx.fillStyle = `rgba(255,255,255,${0.18 + Math.random() * 0.4})`;
-      ctx.beginPath(); ctx.arc(Math.random() * 1024, Math.random() * 165, 1.0, 0, Math.PI * 2); ctx.fill();
+    // Warm sunlit clouds & horizon glow across middle-lower band
+    const sunBlobs = [
+      [280, 320, 260, 'rgba(255, 240, 185, 0.55)'],
+      [720, 360, 240, 'rgba(255, 165, 100, 0.35)'],
+      [512, 410, 280, 'rgba(236, 98, 92, 0.32)']
+    ];
+    for (const [bx, by, br, col] of sunBlobs) {
+      const sg = ctx.createRadialGradient(bx, by, 10, bx, by, br);
+      sg.addColorStop(0, col); sg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = sg; ctx.fillRect(0, 0, 1024, 512);
+    }
+    for (let i = 0; i < 160; i++) {
+      ctx.fillStyle = `rgba(255,248,220,${0.18 + Math.random() * 0.4})`;
+      ctx.beginPath(); ctx.arc(Math.random() * 1024, Math.random() * 240, 1.1, 0, Math.PI * 2); ctx.fill();
     }
   } else if (theme === 'galaxy') {
-    g.addColorStop(0, '#03020d');
-    g.addColorStop(0.4, '#080620');
-    g.addColorStop(0.7, '#0c0c2e');
-    g.addColorStop(1, '#040312');
+    g.addColorStop(0, '#040212');
+    g.addColorStop(0.35, '#0b082b');
+    g.addColorStop(0.68, '#120d3d');
+    g.addColorStop(1, '#050316');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 1024, 512);
 
-    // Sweeping Milky Way & Colorful Cosmic Nebula Clouds
+    // Vivid Cosmic Nebula Clouds visible from EVERY angle (upper & lower hemisphere!)
     const blobs = [
-      [180, 210, 240, 'rgba(99, 102, 241, 0.28)'],
-      [340, 180, 210, 'rgba(56, 189, 248, 0.24)'],
-      [520, 240, 260, 'rgba(168, 85, 247, 0.30)'],
-      [680, 210, 220, 'rgba(236, 72, 153, 0.22)'],
-      [850, 250, 230, 'rgba(34, 211, 238, 0.22)'],
-      [460, 200, 150, 'rgba(251, 191, 36, 0.14)'],
-      [120, 320, 200, 'rgba(139, 92, 246, 0.22)'],
-      [780, 130, 180, 'rgba(59, 130, 246, 0.24)']
+      [180, 220, 250, 'rgba(99, 102, 241, 0.38)'],
+      [360, 350, 260, 'rgba(56, 189, 248, 0.34)'],
+      [560, 260, 280, 'rgba(168, 85, 247, 0.40)'],
+      [740, 380, 250, 'rgba(236, 72, 153, 0.32)'],
+      [880, 240, 240, 'rgba(34, 211, 238, 0.30)'],
+      [220, 410, 240, 'rgba(192, 132, 252, 0.34)'],
+      [512, 420, 220, 'rgba(59, 130, 246, 0.32)'],
+      [680, 160, 200, 'rgba(251, 191, 36, 0.16)']
     ];
     for (const [bx, by, br, col] of blobs) {
       const ng = ctx.createRadialGradient(bx, by, 10, bx, by, br);
-      ng.addColorStop(0, col);
-      ng.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = ng;
-      ctx.fillRect(0, 0, 1024, 512);
+      ng.addColorStop(0, col); ng.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = ng; ctx.fillRect(0, 0, 1024, 512);
     }
 
-    // Diagonal Milky Way core band
+    // Diagonal Milky Way dust ribbon
     ctx.save();
-    ctx.translate(512, 235);
-    ctx.rotate(-0.22);
-    const mw = ctx.createLinearGradient(0, -110, 0, 110);
+    ctx.translate(512, 310);
+    ctx.rotate(-0.18);
+    const mw = ctx.createLinearGradient(0, -130, 0, 130);
     mw.addColorStop(0, 'rgba(0,0,0,0)');
-    mw.addColorStop(0.5, 'rgba(186, 230, 253, 0.22)');
+    mw.addColorStop(0.5, 'rgba(186, 230, 253, 0.28)');
     mw.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = mw;
-    ctx.fillRect(-620, -110, 1240, 220);
+    ctx.fillRect(-640, -130, 1280, 260);
     ctx.restore();
 
-    // Rich crisp multi-colored starfield
     const starCols = ['#ffffff', '#dbeafe', '#fef08a', '#f5d0fe', '#bae6fd'];
-    for (let i = 0; i < 1400; i++) {
-      const sx = Math.random() * 1024;
-      const sy = Math.random() * 512;
+    for (let i = 0; i < 1800; i++) {
       const bright = Math.random();
-      const r = bright > 0.96 ? 2.2 : bright > 0.85 ? 1.4 : 0.8;
+      const r = bright > 0.96 ? 2.3 : bright > 0.84 ? 1.4 : 0.85;
       ctx.fillStyle = starCols[i % starCols.length];
-      ctx.globalAlpha = 0.35 + bright * 0.65;
-      ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.4 + bright * 0.6;
+      ctx.beginPath(); ctx.arc(Math.random() * 1024, Math.random() * 512, r, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
   } else {
-    // Classic sunlit Andalusian afternoon
+    // Classic sunlit Andalusian afternoon sky (clear blue + sunlit warm clouds across full view)
     g.addColorStop(0, '#1e6eb8');
-    g.addColorStop(0.45, '#6bb7e8');
-    g.addColorStop(0.76, '#d1e8f7');
-    g.addColorStop(0.93, '#fde7c2');
-    g.addColorStop(1, '#f7ce9c');
+    g.addColorStop(0.4, '#54a6e2');
+    g.addColorStop(0.68, '#9fd3f5');
+    g.addColorStop(0.86, '#dff0fb');
+    g.addColorStop(1, '#c3e0f4');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 1024, 512);
+    // Soft painted sunny cloud wisps
+    for (let i = 0; i < 14; i++) {
+      const cx = (i * 97 + 40) % 1024;
+      const cy = 220 + (i % 4) * 58;
+      const cg = ctx.createRadialGradient(cx, cy, 8, cx, cy, 110 + (i % 3) * 35);
+      cg.addColorStop(0, 'rgba(255,255,255,0.42)');
+      cg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = cg;
+      ctx.fillRect(0, 0, 1024, 512);
+    }
   }
   return finalizeTexture(c, 2);
 }
