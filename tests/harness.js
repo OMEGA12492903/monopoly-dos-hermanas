@@ -681,7 +681,14 @@ class MockMonopoly3DScene {
   setCameraPreset(mode) { this._bump('setCameraPreset'); this.cameraMode = mode; }
   setQuality(q) { this._bump('setQuality'); this.quality = q; }
   focusCameraOnTile(id) { this._bump('focusCameraOnTile'); this.focusedTile = id; }
-  setDieImmediate(d1, d2) { this._bump('setDieImmediate'); this.lastDice = [d1, d2]; }
+  setDieImmediate(idx, num) {
+    this._bump('setDieImmediate');
+    if (idx !== 0 && idx !== 1) {
+      throw new TypeError(`MockMonopoly3DScene.setDieImmediate: invalid die index ${idx} (expected 0 or 1)`);
+    }
+    if (!Array.isArray(this.lastDice)) this.lastDice = [1, 1];
+    this.lastDice[idx] = num;
+  }
   resetMatch() {
     this._bump('resetMatch');
     this.tokenMeshes = {};

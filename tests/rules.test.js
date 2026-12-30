@@ -1194,4 +1194,91 @@ describe('Settings, Game Modes, Clean Restart & Save/Load', () => {
     }));
     expect(() => h.app.continueSavedGame()).not.toThrow();
   });
+
+  test('continueSavedGame restores 3D dice via setDieImmediate(0, d1) & setDieImmediate(1, d2) without throwing', () => {
+    h.loadScenario({
+      players: [
+        { name: 'Ana', isBot: false, pos: 0, money: 1500 },
+        { name: 'Beto', isBot: false, pos: 0, money: 1500 }
+      ],
+      dice: [5, 2],
+      options: { autosave: true }
+    });
+    expect(h.scene.calls.setDieImmediate).toBe(2);
+    expect(h.scene.lastDice).toEqual([5, 2]);
+  });
+
+  test('collectEach does not deadlock if active player bankrupts from inherited 10% mortgage fee', () => {
+    h.loadScenario({
+      players: [
+        { name: 'ActiveBot', isBot: true, pos: 0, money: 0 },
+        { name: 'MortgagedBot', isBot: true, pos: 0, money: 0 },
+        { name: 'Human2', isBot: false, pos: 0, money: 1500 },
+        { name: 'Human3', isBot: false, pos: 0, money: 1500 }
+      ],
+      props: {
+        34: { owner: 1, mortgaged: true }, // 10% fee = 16
+        37: { owner: 1, mortgaged: true }, // 10% fee = 18
+        39: { owner: 1, mortgaged: true }  // 10% fee = 20 (total 54 > 0)
+      },
+      turnIndex: 0,
+      phase: 'PRE_ROLL',
+      chestDeck: [{ text: 'Cumpleaños', action: 'collectEach', amount: 30 }],
+      options: { auctions: false, autosave: true }
+    });
+
+    // ActiveBot rolls 1+1=2 (Caja Nazarena) -> draws collectEach -> MortgagedBot bankrupts to ActiveBot
+    // -> ActiveBot cannot pay 10% mortgage transfer fee -> ActiveBot bankrupts to Bank -> turn MUST advance to Human2!
+    h.rng.queueDice([1, 1]);
+    h.clock.flush();
+
+    expect(h.players[1].bankrupt).toBe(true);
+    expect(h.players[0].bankrupt).toBe(true);
+    expect(h.turnIndex).toBe(2);
+    expect(h.players[h.turnIndex].bankrupt).toBe(false);
+    expect(h.isVisible('btn-roll')).toBe(true);
+    assertGameInvariants(h);
+  });
+
+  test('Human with Hotels in DEBT when Bank has <4 houses left can liquidate group buildings and pay debt', () => {
+    // 32/32 Bank houses occupied by Beto (8 streets x 4 houses = 32 -> housesLeft === 0)
+    h.loadScenario({
+      players: [
+        { name: 'Ana', isBot: false, pos: 1, money: 0 },
+        { name: 'Beto', isBot: false, pos: 0, money: 1500 }
+      ],
+      props: {
+        // Ana owns brown monopoly with 2 Hotels (houseCost 50; 10 building levels -> 50% liquidation = 10 * 25 = 250)
+        1: { owner: 0, houses: 5 },
+        3: { owner: 0, houses: 5 },
+        // Beto occupies all 32 Bank houses
+        6: { owner: 1, houses: 4 },
+        8: { owner: 1, houses: 4 },
+        9: { owner: 1, houses: 4 },
+        11: { owner: 1, houses: 4 },
+        13: { owner: 1, houses: 4 },
+        14: { owner: 1, houses: 4 },
+        37: { owner: 1, houses: 4 },
+        39: { owner: 1, houses: 4 }
+      }
+    });
+
+    // Ana rolls 1+2 -> lands on tile 4 (IBI Tax 200) -> DEBT
+    h.rollHuman(1, 2);
+    expect(h.isVisible('debt-bar')).toBe(true);
+
+    // Selling hotel with 0 Bank houses left must liquidate brown group buildings down to 0 at 50%
+    h.app.sellHouse(1);
+    expect(h.props[1].houses).toBe(0);
+    expect(h.props[3].houses).toBe(0);
+    expect(h.players[0].money).toBe(250);
+    assertGameInvariants(h);
+
+    // Now Ana pays the 200 debt and exits DEBT cleanly
+    h.app.retryPayDebt();
+    expect(h.players[0].money).toBe(50);
+    expect(h.isVisible('debt-bar')).toBe(false);
+    expect(h.isVisible('btn-end-turn')).toBe(true);
+    assertGameInvariants(h);
+  });
 });

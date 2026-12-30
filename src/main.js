@@ -511,15 +511,18 @@ function canBuildOn(pid, tileId) {
   return housesLeft > 0;
 }
 
+function isHotelShortageLiquidation(tileId) {
+  const info = state && state.props && state.props[tileId];
+  return !!(info && info.houses === 5 && getBankBuildingSupply().housesLeft < 4);
+}
+
 function canSellHouseOn(pid, tileId) {
   const tile = TILES[tileId];
   if (!tile || tile.type !== 'property') return false;
   const info = state.props[tileId];
   if (!info || info.owner !== pid || info.houses <= 0) return false;
   const maxH = Math.max(...getGroupTiles(tile.group).map(t => state.props[t.id].houses));
-  if (info.houses !== maxH) return false;
-  if (info.houses === 5 && getBankBuildingSupply().housesLeft < 4) return false;
-  return true;
+  return info.houses === maxH;
 }
 
 function canMortgage(pid, tileId) {
@@ -1663,7 +1666,11 @@ function drawCard(player, deckType, grantExtraRoll) {
         }
         let idx = 0;
         const collectNext = () => {
-          if (!state || state.phase === 'GAME_OVER' || player.bankrupt) return;
+          if (!state || state.phase === 'GAME_OVER') return;
+          if (player.bankrupt) {
+            finishActionPhase(grantExtraRoll);
+            return;
+          }
           while (idx < others.length && others[idx].bankrupt) idx++;
           if (idx >= others.length) {
             playCashSound();
@@ -2415,8 +2422,22 @@ function botRaiseFunds(bot, needed, creditorId = null) {
     changed = false;
     for (const id of getOwnedTileIds(bot.id)) {
       if (canSellHouseOn(bot.id, id)) {
-        state.props[id].houses--;
-        bot.money += Math.floor(TILES[id].houseCost / 2);
+        const tile = TILES[id];
+        if (isHotelShortageLiquidation(id)) {
+          let totalLevels = 0;
+          getGroupTiles(tile.group).forEach(gt => {
+            const h = state.props[gt.id].houses;
+            if (h > 0) {
+              totalLevels += h;
+              state.props[gt.id].houses = 0;
+              if (scene3d) scene3d.triggerHouseDemolish(gt.id);
+            }
+          });
+          bot.money += totalLevels * Math.floor(tile.houseCost / 2);
+        } else {
+          state.props[id].houses--;
+          bot.money += Math.floor(tile.houseCost / 2);
+        }
         changed = true;
         if (bot.money >= needed) break;
       }
@@ -2456,13 +2477,32 @@ function sellHouse(tileId) {
   const cur = getPropertyActor();
   if (!cur || !canSellHouseOn(cur.id, tileId)) return;
   const tile = TILES[tileId];
-  state.props[tileId].houses--;
-  const refund = Math.floor(tile.houseCost / 2);
-  cur.money += refund;
-  playDemolishSound();
-  if (scene3d) scene3d.triggerHouseDemolish(tileId);
-  floatAtTile(tileId, `+ℳ ${refund}`, 'gain');
-  addLog('OBRA', `<b>${escapeHtml(cur.name)}</b> vende una casa en <b>${tile.name}</b> (+${fmtMoney(refund)}).`);
+  let refund = 0;
+  if (isHotelShortageLiquidation(tileId)) {
+    // Bank has <4 houses available to downgrade a hotel 5->4; liquidate all buildings in the group to 0 at 50%
+    let totalLevels = 0;
+    getGroupTiles(tile.group).forEach(gt => {
+      const h = state.props[gt.id].houses;
+      if (h > 0) {
+        totalLevels += h;
+        state.props[gt.id].houses = 0;
+        if (scene3d) scene3d.triggerHouseDemolish(gt.id);
+      }
+    });
+    refund = totalLevels * Math.floor(tile.houseCost / 2);
+    cur.money += refund;
+    playDemolishSound();
+    floatAtTile(tileId, `+ℳ ${refund}`, 'gain');
+    addLog('OBRA', `<b>${escapeHtml(cur.name)}</b> liquida los edificios del grupo ${GROUP_COLORS[tile.group].name} por falta de casas en Banca (+${fmtMoney(refund)}).`);
+  } else {
+    state.props[tileId].houses--;
+    refund = Math.floor(tile.houseCost / 2);
+    cur.money += refund;
+    playDemolishSound();
+    if (scene3d) scene3d.triggerHouseDemolish(tileId);
+    floatAtTile(tileId, `+ℳ ${refund}`, 'gain');
+    addLog('OBRA', `<b>${escapeHtml(cur.name)}</b> vende una casa en <b>${tile.name}</b> (+${fmtMoney(refund)}).`);
+  }
   renderAll();
   autoSaveGame();
 }
@@ -3295,7 +3335,8 @@ function continueSavedGame() {
 
   if (saved.theme) setTheme(saved.theme, false);
   if (scene3d && typeof scene3d.setDieImmediate === 'function') {
-    scene3d.setDieImmediate(state.dice[0], state.dice[1]);
+    scene3d.setDieImmediate(0, state.dice[0]);
+    scene3d.setDieImmediate(1, state.dice[1]);
   }
 
   initBottomPlayerCards();
