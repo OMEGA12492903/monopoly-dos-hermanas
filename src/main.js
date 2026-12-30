@@ -3290,6 +3290,11 @@ function proposeTrade() {
     }
     commitTrade();
   } else if (onlineManager && onlineManager.isHost() && partner.onlineClientId) {
+    if (partner.onlineConnected === false) {
+      tradeDraft.error = `${partner.name} está desconectado ahora mismo.`;
+      renderTradeModal();
+      return;
+    }
     pendingOnlineTrade = {
       initiatorId: cur.id,
       partnerId: partner.id,
@@ -4177,6 +4182,9 @@ function takeOverDisconnectedPlayer(playerId) {
     activeDecisionMeta.declineFn?.();
   } else if (state.phase === 'ACTION' && activeCardMeta && activeCardMeta.playerId === p.id) {
     activeCardMeta.applyFn?.();
+  } else if (pendingOnlineTrade && pendingOnlineTrade.partnerId === p.id) {
+    remoteBypassAuth = true;
+    try { declineOnlineTrade(); } finally { remoteBypassAuth = false; }
   }
 }
 
@@ -4219,6 +4227,9 @@ function declineOnlineTrade() {
   const initiator = state.players[t.initiatorId];
   addLog('TRATO', `<b>${escapeHtml(partner.name)}</b> rechaza la oferta de <b>${escapeHtml(initiator.name)}</b>.`);
   setBanner(`<b>${escapeHtml(partner.name)}</b> rechaza el trato.`);
+  if (onlineManager && onlineManager.isHost() && initiator.onlineClientId) {
+    onlineManager.sendToClient(initiator.onlineClientId, { type: 'TOAST', text: `${partner.name} rechazó tu trato.` });
+  }
   renderAll();
   if (t.onCloseCallback) t.onCloseCallback();
 }
@@ -4379,6 +4390,10 @@ function handleGuestAction(senderClientId, action, payload) {
             commitTrade();
           }
         } else {
+          if (partner.onlineClientId && partner.onlineConnected === false) {
+            onlineManager.sendToClient(senderClientId, { type: 'TOAST', text: `${partner.name} está desconectado.` });
+            break;
+          }
           pendingOnlineTrade = {
             initiatorId: senderPlayer.id,
             partnerId: partner.id,
@@ -4391,6 +4406,10 @@ function handleGuestAction(senderClientId, action, payload) {
             onCloseCallback: null
           };
           setBanner(`<b>${escapeHtml(senderPlayer.name)}</b> envía una oferta de trato a <b>${escapeHtml(partner.name)}</b>...`);
+          if (isLocalControl(partner)) {
+            playCardFlipSound();
+            renderIncomingOnlineTradeModal(pendingOnlineTrade);
+          }
           renderAll();
         }
         break;
