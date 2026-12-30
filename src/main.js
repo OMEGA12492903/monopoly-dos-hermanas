@@ -3601,6 +3601,15 @@ function renderSetupPlayers() {
   }
 
   const container = document.getElementById('setup-players');
+  const activeEl = document.activeElement;
+  const focusedSlot = (activeEl && container.contains(activeEl) && activeEl.classList.contains('mp-lobby-name'))
+    ? {
+        idx: Number(activeEl.dataset.slotIdx),
+        start: activeEl.selectionStart,
+        end: activeEl.selectionEnd
+      }
+    : null;
+
   container.innerHTML = '';
   for (let i = 0; i < setupConfig.count; i++) {
     const p = setupConfig.players[i];
@@ -3608,6 +3617,7 @@ function renderSetupPlayers() {
     const colObj = PLAYER_COLORS[p.colorIdx !== undefined ? p.colorIdx : i % PLAYER_COLORS.length] || PLAYER_COLORS[0];
     const row = document.createElement('div');
     row.className = 'mp-lobby-slot';
+    row.dataset.slotIdx = String(i);
     row.style.borderColor = colObj.color;
 
     const chosenTk = TOKEN_CATALOG[p.tokenIdx] || TOKEN_CATALOG[0];
@@ -3632,7 +3642,7 @@ function renderSetupPlayers() {
 
     row.innerHTML = `
       <div class="mp-lobby-slot-top">
-        <input type="text" value="${escapeHtml(p.name)}" ${isRemote ? 'readonly' : `oninput="window.app.setName(${i}, this.value)"`}
+        <input type="text" data-slot-idx="${i}" value="${escapeHtml(p.name)}" ${isRemote ? 'readonly' : `oninput="window.app.setName(${i}, this.value)"`}
           placeholder="Jugador ${i + 1}" class="mp-lobby-name" />
         ${rolePillHtml}
       </div>
@@ -3647,6 +3657,14 @@ function renderSetupPlayers() {
       </div>
     `;
     container.appendChild(row);
+  }
+
+  if (focusedSlot && Number.isInteger(focusedSlot.idx)) {
+    const restored = container.querySelector(`.mp-lobby-name[data-slot-idx="${focusedSlot.idx}"]`);
+    if (restored) {
+      restored.focus();
+      try { restored.setSelectionRange(focusedSlot.start, focusedSlot.end); } catch (e) {}
+    }
   }
 
   if (isHostMode && onlineManager && onlineManager.isHost()) {
@@ -3966,7 +3984,10 @@ window.app = {
   setStartMoney: (m) => { setupConfig.startMoney = m; renderSetupPlayers(); },
   setToken: (i, idx) => { setupConfig.players[i].tokenIdx = idx; renderSetupPlayers(); },
   setColor: (i, cIdx) => { setupConfig.players[i].colorIdx = cIdx; renderSetupPlayers(); },
-  setName: (i, val) => { setupConfig.players[i].name = val; },
+  setName: (i, val) => {
+    setupConfig.players[i].name = val;
+    if (lobbyMode === 'host' && onlineManager && onlineManager.isHost()) broadcastLobbySync();
+  },
   toggleBot: (i) => { setupConfig.players[i].isBot = !setupConfig.players[i].isBot; renderSetupPlayers(); },
   startNewGame,
   continueSavedGame,
@@ -3993,17 +4014,17 @@ window.app = {
   leaveOnlineRoom,
   setGuestName: (val) => {
     guestProfile.name = String(val || '').slice(0, 20);
-    if (onlineManager && onlineManager.isGuest()) onlineManager.sendProfile(guestProfile);
+    if (onlineManager && onlineManager.isGuest()) onlineManager.sendProfile({ name: guestProfile.name });
   },
   setGuestToken: (idx) => {
     guestProfile.tokenIdx = idx;
-    renderGuestJoinPanel();
-    if (onlineManager && onlineManager.isGuest()) onlineManager.sendProfile(guestProfile);
+    renderGuestJoinPanel(true);
+    if (onlineManager && onlineManager.isGuest()) onlineManager.sendProfile({ tokenIdx: idx });
   },
   setGuestColor: (cIdx) => {
     guestProfile.colorIdx = cIdx;
-    renderGuestJoinPanel();
-    if (onlineManager && onlineManager.isGuest()) onlineManager.sendProfile(guestProfile);
+    renderGuestJoinPanel(true);
+    if (onlineManager && onlineManager.isGuest()) onlineManager.sendProfile({ colorIdx: cIdx });
   },
   guestBuyConfirm: () => { if (onlineManager && onlineManager.isGuest()) onlineManager.sendAction('buyConfirm'); },
   guestBuyDecline: () => { if (onlineManager && onlineManager.isGuest()) onlineManager.sendAction('buyDecline'); },
@@ -4594,13 +4615,31 @@ function applyGuestSnapshot(snap) {
   }
 }
 
-function renderGuestJoinPanel() {
+function renderGuestWaitingList() {
+  const waitEl = document.getElementById('online-guest-waiting');
+  if (!waitEl) return;
+  const isConnected = !!(onlineManager && onlineManager.isGuest() && onlineManager.getStatus() === 'open');
+  if (isConnected) {
+    const slots = (guestLobby && Array.isArray(guestLobby.slots)) ? guestLobby.slots : [];
+    const listHtml = slots.map(s => `
+      <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;">
+        <span><span style="display:inline-block;width:8px;height:8px;border-radius:99px;background:${(PLAYER_COLORS[s.colorIdx] || PLAYER_COLORS[0]).color};margin-right:6px;"></span>${escapeHtml(s.name)}</span>
+        <span style="color:${s.onlineClientId ? '#86efac' : 'rgba(255,255,255,0.62)'};">${s.slotIdx === 0 ? 'Anfitrión' : s.onlineClientId ? 'Online' : 'CPU'}</span>
+      </div>
+    `).join('');
+    waitEl.innerHTML = `<div>Esperando a que el anfitrión empiece la partida…</div>${listHtml}`;
+    waitEl.classList.remove('hidden');
+  } else {
+    waitEl.classList.add('hidden');
+  }
+}
+
+function renderGuestJoinPanel(forceProfileRebuild = false) {
   const dot = document.getElementById('online-join-dot');
   const st = document.getElementById('online-join-status');
   const leaveBtn = document.getElementById('btn-leave-join');
   const joinForm = document.getElementById('online-join-form');
   const profEl = document.getElementById('online-guest-profile');
-  const waitEl = document.getElementById('online-guest-waiting');
 
   const isConnected = !!(onlineManager && onlineManager.isGuest() && onlineManager.getStatus() === 'open');
   const stVal = onlineManager ? onlineManager.getStatus() : 'idle';
@@ -4610,52 +4649,49 @@ function renderGuestJoinPanel() {
   if (joinForm) joinForm.classList.toggle('hidden', isConnected);
 
   if (profEl) {
-    const colObj = PLAYER_COLORS[guestProfile.colorIdx] || PLAYER_COLORS[0];
-    const chosenTk = TOKEN_CATALOG[guestProfile.tokenIdx] || TOKEN_CATALOG[0];
-    const tokenButtons = TOKEN_CATALOG.map((t, idx) => `
-      <button type="button" onclick="window.app.setGuestToken(${idx})"
-        class="mp-token-opt ${guestProfile.tokenIdx === idx ? 'active' : ''}"
-        style="background:${colObj.color}" title="${escapeHtml(t.label)}">${renderTokenIcon(t.id)}</button>
-    `).join('');
-    const colorButtons = PLAYER_COLORS.map((c, cIdx) => `
-      <button type="button" onclick="window.app.setGuestColor(${cIdx})"
-        class="mp-color-swatch ${guestProfile.colorIdx === cIdx ? 'active' : ''}"
-        style="background:${c.color}" title="${escapeHtml(c.label)}"></button>
-    `).join('');
-    profEl.innerHTML = `
-      <div class="mp-lobby-slot" style="border-color:${colObj.color};">
-        <div class="mp-lobby-slot-top">
-          <input type="text" value="${escapeHtml(guestProfile.name)}" oninput="window.app.setGuestName(this.value)" placeholder="Tu nombre" class="mp-lobby-name" />
-          <span class="mp-role-pill ${isConnected ? 'online' : 'human'}">${isConnected ? 'Listo' : 'Tú'}</span>
-        </div>
-        <div class="mp-token-head"><span class="mp-token-head-k">Tu peón</span><span class="mp-token-head-v">${escapeHtml(chosenTk.label)}</span></div>
-        <div class="mp-token-picker">${tokenButtons}</div>
-        <div class="mp-color-picker"><span class="mp-color-label">Color</span><div class="mp-color-dots">${colorButtons}</div></div>
-      </div>
-    `;
-  }
-
-  if (waitEl) {
-    if (isConnected) {
-      const slots = (guestLobby && Array.isArray(guestLobby.slots)) ? guestLobby.slots : [];
-      const listHtml = slots.map(s => `
-        <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;">
-          <span><span style="display:inline-block;width:8px;height:8px;border-radius:99px;background:${(PLAYER_COLORS[s.colorIdx] || PLAYER_COLORS[0]).color};margin-right:6px;"></span>${escapeHtml(s.name)}</span>
-          <span style="color:${s.onlineClientId ? '#86efac' : 'rgba(255,255,255,0.62)'};">${s.slotIdx === 0 ? 'Anfitrión' : s.onlineClientId ? 'Online' : 'CPU'}</span>
-        </div>
+    const existingInput = document.getElementById('guest-name-input');
+    const isTypingName = !!(existingInput && document.activeElement === existingInput);
+    if (!existingInput || (forceProfileRebuild && !isTypingName)) {
+      const colObj = PLAYER_COLORS[guestProfile.colorIdx] || PLAYER_COLORS[0];
+      const chosenTk = TOKEN_CATALOG[guestProfile.tokenIdx] || TOKEN_CATALOG[0];
+      const tokenButtons = TOKEN_CATALOG.map((t, idx) => `
+        <button type="button" onclick="window.app.setGuestToken(${idx})"
+          class="mp-token-opt ${guestProfile.tokenIdx === idx ? 'active' : ''}"
+          style="background:${colObj.color}" title="${escapeHtml(t.label)}">${renderTokenIcon(t.id)}</button>
       `).join('');
-      waitEl.innerHTML = `<div>Esperando a que el anfitrión empiece la partida…</div>${listHtml}`;
-      waitEl.classList.remove('hidden');
+      const colorButtons = PLAYER_COLORS.map((c, cIdx) => `
+        <button type="button" onclick="window.app.setGuestColor(${cIdx})"
+          class="mp-color-swatch ${guestProfile.colorIdx === cIdx ? 'active' : ''}"
+          style="background:${c.color}" title="${escapeHtml(c.label)}"></button>
+      `).join('');
+      profEl.innerHTML = `
+        <div class="mp-lobby-slot" style="border-color:${colObj.color};">
+          <div class="mp-lobby-slot-top">
+            <input id="guest-name-input" type="text" value="${escapeHtml(guestProfile.name)}" oninput="window.app.setGuestName(this.value)" placeholder="Tu nombre" class="mp-lobby-name" />
+            <span id="guest-role-pill" class="mp-role-pill ${isConnected ? 'online' : 'human'}">${isConnected ? 'Listo' : 'Tú'}</span>
+          </div>
+          <div class="mp-token-head"><span class="mp-token-head-k">Tu peón</span><span class="mp-token-head-v">${escapeHtml(chosenTk.label)}</span></div>
+          <div class="mp-token-picker">${tokenButtons}</div>
+          <div class="mp-color-picker"><span class="mp-color-label">Color</span><div class="mp-color-dots">${colorButtons}</div></div>
+        </div>
+      `;
     } else {
-      waitEl.classList.add('hidden');
+      const pill = document.getElementById('guest-role-pill');
+      if (pill) {
+        pill.className = `mp-role-pill ${isConnected ? 'online' : 'human'}`;
+        pill.textContent = isConnected ? 'Listo' : 'Tú';
+      }
     }
   }
+
+  renderGuestWaitingList();
 }
 
 function initOnlineManager(peerFactory = null) {
   onlineManager = createOnlineManager({
     onStatus: () => {
-      if (lobbyMode === 'host' || lobbyMode === 'join') renderSetupPlayers();
+      if (lobbyMode === 'host') renderSetupPlayers();
+      else if (lobbyMode === 'join') renderGuestJoinPanel(false);
       syncOnlineMenuUI();
     },
     onGuestHello: (cid, pid, profile) => {
@@ -4700,10 +4736,21 @@ function initOnlineManager(peerFactory = null) {
       const idx = setupConfig.players.findIndex(p => p.onlineClientId === cid);
       if (idx === -1 || state) return;
       const sl = setupConfig.players[idx];
-      if (typeof profile.name === 'string') sl.name = profile.name.trim().slice(0, 20) || `Amigo ${idx + 1}`;
+      const nameChanged = typeof profile.name === 'string';
+      const styleChanged = Number.isInteger(profile.tokenIdx) || Number.isInteger(profile.colorIdx);
+      if (nameChanged) sl.name = profile.name.trim().slice(0, 20) || `Amigo ${idx + 1}`;
       if (Number.isInteger(profile.tokenIdx)) sl.tokenIdx = Math.max(0, Math.min(TOKEN_CATALOG.length - 1, profile.tokenIdx));
       if (Number.isInteger(profile.colorIdx)) sl.colorIdx = Math.max(0, Math.min(PLAYER_COLORS.length - 1, profile.colorIdx));
-      renderSetupPlayers();
+
+      // Update remote guest's input in-place if only name changed so Host never loses keyboard focus
+      const slotEl = document.querySelector(`#setup-players .mp-lobby-slot[data-slot-idx="${idx}"]`);
+      if (slotEl && !styleChanged) {
+        const inp = slotEl.querySelector('.mp-lobby-name');
+        if (inp) inp.value = sl.name;
+        broadcastLobbySync();
+      } else {
+        renderSetupPlayers();
+      }
     },
     onGuestDisconnect: (cid) => {
       if (state) {
@@ -4727,12 +4774,12 @@ function initOnlineManager(peerFactory = null) {
     onGuestAction: handleGuestAction,
     onGuestWelcome: () => {
       showOnlineToast('Conectado a la sala');
-      renderGuestJoinPanel();
+      renderGuestJoinPanel(false);
     },
     onLobbySync: (lobby) => {
       guestLobby = lobby;
       if (lobby && lobby.theme && lobby.theme !== currentThemeId) setTheme(lobby.theme, false);
-      renderGuestJoinPanel();
+      renderGuestWaitingList();
     },
     onGameSync: applyGuestSnapshot,
     onAuctionTick: (sec) => {
