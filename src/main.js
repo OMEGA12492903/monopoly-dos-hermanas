@@ -3935,8 +3935,27 @@ window.app = {
   unmortgage: unmortgageProp,
   openSetup,
   setCount: (n) => {
-    const minRemote = setupConfig.players.reduce((mx, p, idx) => (p.onlineClientId ? Math.max(mx, idx + 1) : mx), 2);
-    setupConfig.count = Math.max(minRemote, Math.min(4, n));
+    const target = Math.max(2, Math.min(4, Number(n) || 2));
+    const remoteCount = setupConfig.players.filter((p, idx) => idx > 0 && p.onlineClientId).length;
+    const minNeeded = Math.max(2, 1 + remoteCount);
+    if (target < minNeeded) {
+      setupConfig.count = minNeeded;
+      showOnlineToast(`Hay ${1 + remoteCount} jugadores conectados (no se puede bajar a ${target})`);
+      renderSetupPlayers();
+      return;
+    }
+    // Compact any remote online player sitting at idx >= target into a free bot/non-online slot < target
+    for (let i = target; i < setupConfig.players.length; i++) {
+      if (setupConfig.players[i].onlineClientId) {
+        const freeSlot = setupConfig.players.findIndex((p, idx) => idx > 0 && idx < target && !p.onlineClientId);
+        if (freeSlot !== -1) {
+          const tmp = setupConfig.players[freeSlot];
+          setupConfig.players[freeSlot] = setupConfig.players[i];
+          setupConfig.players[i] = tmp;
+        }
+      }
+    }
+    setupConfig.count = target;
     renderSetupPlayers();
   },
   setStartMoney: (m) => { setupConfig.startMoney = m; renderSetupPlayers(); },
@@ -4633,10 +4652,13 @@ function initOnlineManager(peerFactory = null) {
         }
         return { ok: false, error: 'La partida ya está empezada.' };
       }
-      // 2) Lobby seat: reconnect existing or take first non-host bot slot (expanding up to 4 if needed)
+      // 2) Lobby seat: reconnect existing, or take first free bot slot, or any free non-online slot, before expanding to 4
       let idx = setupConfig.players.findIndex((p, i) => i > 0 && p.onlineClientId === cid);
       if (idx === -1) {
         idx = setupConfig.players.findIndex((p, i) => i > 0 && i < setupConfig.count && !p.onlineClientId && p.isBot);
+      }
+      if (idx === -1) {
+        idx = setupConfig.players.findIndex((p, i) => i > 0 && i < setupConfig.count && !p.onlineClientId);
       }
       if (idx === -1 && setupConfig.count < 4) {
         idx = setupConfig.count;
@@ -4765,7 +4787,8 @@ function shareOnlineInvite() {
   if (navigator.share) {
     navigator.share({ title: 'Monopoly Dos Hermanas 3D', text, url }).catch(() => {});
   } else {
-    copyOnlineInvite();
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`;
+    try { window.open(waUrl, '_blank', 'noopener'); } catch (e) { copyOnlineInvite(); }
   }
 }
 

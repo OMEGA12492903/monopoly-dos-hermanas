@@ -105,6 +105,8 @@ describe('Online P2P Room Manager (PeerJS)', () => {
     }
     expect(normalizeRoomCode('dh-7k4m')).toBe('7K4M');
     expect(normalizeRoomCode('  a2-b9! ')).toBe('A2B9');
+    expect(normalizeRoomCode('https://omega12492903.github.io/monopoly-dos-hermanas/?v=19&sala=7K4M')).toBe('7K4M');
+    expect(normalizeRoomCode('¡Únete! Código: DH-9P3X')).toBe('9P3X');
   });
 
   test('Host + 2 Guests join, update profiles, sync state, and forward actions cleanly', async () => {

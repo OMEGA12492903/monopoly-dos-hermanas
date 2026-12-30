@@ -25,7 +25,17 @@ export function generateRoomCode() {
 }
 
 export function normalizeRoomCode(raw) {
-  return String(raw || '')
+  const str = String(raw || '').trim();
+  if (!str) return '';
+  const salaMatch = str.match(/[?&]sala=([A-Za-z0-9-]+)/i);
+  if (salaMatch && salaMatch[1]) {
+    return salaMatch[1].toUpperCase().replace(/^DH-/, '').replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  }
+  const dhMatch = str.match(/\bDH-([A-Za-z0-9]{3,6})\b/i);
+  if (dhMatch && dhMatch[1]) {
+    return dhMatch[1].toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  }
+  return str
     .toUpperCase()
     .replace(/^DH-/, '')
     .replace(/[^A-Z0-9]/g, '')
