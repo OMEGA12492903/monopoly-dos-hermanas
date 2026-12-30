@@ -64,33 +64,42 @@ export const TILES = [
 export const STATION_RENTS = [0, 50, 100, 200];
 
 export const CHANCE_CARDS = [
-  { text: '¡Noche mítica en La B3! Avanza directamente a La B3. Si pasas por la Salida, cobra 200€.', action: 'moveTo', target: 15 },
-  { text: 'Te invitan a reservado VIP en Privé. Avanza hasta Privé (si pasas por Salida, cobras 200€).', action: 'moveTo', target: 5 },
-  { text: 'Empalmas la noche en Club Kristal. Avanza a Club Kristal (si pasas por Salida, cobras 200€).', action: 'moveTo', target: 25 },
+  { text: '¡Noche mítica en La B3! Avanza directamente a La B3. Si pasas por la Salida, cobra ℳ 200.', action: 'moveTo', target: 15 },
+  { text: 'Te invitan a reservado VIP en Privé. Avanza hasta Privé (si pasas por Salida, cobras ℳ 200).', action: 'moveTo', target: 5 },
+  { text: 'Empalmas la noche en Club Kristal. Avanza a Club Kristal (si pasas por Salida, cobras ℳ 200).', action: 'moveTo', target: 25 },
   { text: 'Te pillan haciendo pellas en el recreo. ¡Directo al IES Gonzalo Nazareno sin cobrar la Salida!', action: 'jail' },
   { text: 'Justificante firmado de casa: puedes salir gratis del IES Gonzalo Nazareno. ¡Guárdalo!', action: 'jailCard' },
-  { text: 'Vuelves a la Plaza de la Constitución (Salida) y cobras 200€.', action: 'moveTo', target: 0 },
+  { text: 'Vuelves a la Plaza de la Constitución (Salida) y cobras ℳ 200.', action: 'moveTo', target: 0 },
   { text: 'Paseo de lujo hasta Condequinto. Avanza directamente a Condequinto.', action: 'moveTo', target: 39 },
   { text: 'Buscas aparcamiento por Calle Real de Utrera y retrocedes 3 casillas.', action: 'moveBack', steps: 3 },
-  { text: '¡Premio de la Lotería en la administración del Arenal! Cobras 150€.', action: 'gain', amount: 150 },
-  { text: 'Tarde de compras en WAY Dos Hermanas que se te va de las manos. Pagas 75€.', action: 'pay', amount: 75 },
-  { text: 'Reforma obligatoria de fachadas: pagas 25€ por cada casa y 100€ por cada hotel.', action: 'repairs', house: 25, hotel: 100 },
-  { text: 'Te toca pagar la ronda de tapas en el centro: das 25€ a cada jugador.', action: 'payEach', amount: 25 }
+  { text: '¡Premio de la Lotería en la administración del Arenal! Cobras ℳ 150.', action: 'gain', amount: 150 },
+  { text: 'Tarde de compras en WAY Dos Hermanas que se te va de las manos. Pagas ℳ 75.', action: 'pay', amount: 75 },
+  { text: 'Reforma obligatoria de fachadas: pagas ℳ 25 por cada casa y ℳ 100 por cada hotel.', action: 'repairs', house: 25, hotel: 100 },
+  { text: 'Te toca pagar la ronda de tapas en el centro: das ℳ 25 a cada jugador.', action: 'payEach', amount: 25 }
 ];
 
 export const CHEST_CARDS = [
-  { text: '¡Ganaste el concurso de casetas en la Feria de Dos Hermanas! Cobras 200€.', action: 'gain', amount: 200 },
+  { text: '¡Ganaste el concurso de casetas en la Feria de Dos Hermanas! Cobras ℳ 200.', action: 'gain', amount: 200 },
   { text: 'Justificante de Jefatura: sales libre del IES Gonzalo Nazareno cuando quieras.', action: 'jailCard' },
   { text: 'Has suspendido el examen sorpresa. ¡Directo al IES Gonzalo Nazareno!', action: 'jail' },
-  { text: 'Encuentras un sobre paseando por el Parque de la Alquería. Cobras 100€.', action: 'gain', amount: 100 },
-  { text: 'Multa de la grúa por aparcar mal junto a la Plaza del Arenal. Pagas 50€.', action: 'pay', amount: 50 },
-  { text: 'Es tu cumpleaños y tu peña nazarena te hace bote: cobras 30€ de cada jugador.', action: 'collectEach', amount: 30 },
-  { text: 'Devolución de Hacienda local. Cobras 50€.', action: 'gain', amount: 50 },
-  { text: 'Gastos de comunidad en Montequinto. Pagas 100€.', action: 'pay', amount: 100 },
-  { text: 'Subvención cultural de La Almona. Cobras 100€.', action: 'gain', amount: 100 },
-  { text: 'Cuota del club en el Gran Hipódromo. Pagas 50€.', action: 'pay', amount: 50 },
-  { text: 'Mantenimiento de tus propiedades: 40€ por casa y 115€ por hotel.', action: 'repairs', house: 40, hotel: 115 },
-  { text: '¡Te invitan a churros en la Salida! Avanza a la Plaza de la Constitución y cobra 200€.', action: 'moveTo', target: 0 }
+  { text: 'Encuentras un sobre paseando por el Parque de la Alquería. Cobras ℳ 100.', action: 'gain', amount: 100 },
+  { text: 'Multa de la grúa por aparcar mal junto a la Plaza del Arenal. Pagas ℳ 50.', action: 'pay', amount: 50 },
+  { text: 'Es tu cumpleaños y tu peña nazarena te hace bote: cobras ℳ 30 de cada jugador.', action: 'collectEach', amount: 30 },
+  { text: 'Devolución de Hacienda local. Cobras ℳ 50.', action: 'gain', amount: 50 },
+  { text: 'Gastos de comunidad en Montequinto. Pagas ℳ 100.', action: 'pay', amount: 100 },
+  { text: 'Subvención cultural de La Almona. Cobras ℳ 100.', action: 'gain', amount: 100 },
+  { text: 'Cuota del club en el Gran Hipódromo. Pagas ℳ 50.', action: 'pay', amount: 50 },
+  { text: 'Mantenimiento de tus propiedades: ℳ 40 por casa y ℳ 115 por hotel.', action: 'repairs', house: 40, hotel: 115 },
+  { text: '¡Te invitan a churros en la Salida! Avanza a la Plaza de la Constitución y cobra ℳ 200.', action: 'moveTo', target: 0 }
+];
+
+export const PLAYER_COLORS = [
+  { id: 'green',  label: 'Verde',    color: '#2ca657', hex: 0x2ca657 },
+  { id: 'blue',   label: 'Azul',     color: '#4c8ed1', hex: 0x4c8ed1 },
+  { id: 'purple', label: 'Morado',   color: '#7564b3', hex: 0x7564b3 },
+  { id: 'pink',   label: 'Rosa',     color: '#cc6690', hex: 0xcc6690 },
+  { id: 'orange', label: 'Naranja',  color: '#df8330', hex: 0xdf8330 },
+  { id: 'teal',   label: 'Turquesa', color: '#2ba0a3', hex: 0x2ba0a3 }
 ];
 
 export const TOKEN_CATALOG = [

@@ -710,4 +710,64 @@ export function buildCentralCity(scene, boardTopY, nightEmissives, animatedCallb
       car.rotation.y = -a;
     });
   });
+
+  // ==================================================================
+  // 11. LIVING CITY MICRO-ANIMATIONS (IES Basketball + Alquería Birds!)
+  // ==================================================================
+  // Bouncing orange basketball on the IES Gonzalo Nazareno court (x=-3.18, z=3.84)
+  const bball = new THREE.Mesh(
+    new THREE.SphereGeometry(0.058, 12, 10),
+    new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.45, emissive: 0x9a3412, emissiveIntensity: 0.15 })
+  );
+  bball.castShadow = true;
+  city.add(bball);
+
+  // Flock of 5 white pigeons/birds circling gracefully above Parque de la Alquería (-2.4, -2.4)
+  const birdMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+  const wingGeo = new THREE.BoxGeometry(0.11, 0.012, 0.045);
+  const birds = Array.from({ length: 5 }, (_, idx) => {
+    const bg = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.032, 0.09), birdMat);
+    const wingL = new THREE.Mesh(wingGeo, birdMat);
+    wingL.position.set(-0.055, 0.01, 0);
+    const wingR = new THREE.Mesh(wingGeo, birdMat);
+    wingR.position.set(0.055, 0.01, 0);
+    bg.add(body, wingL, wingR);
+    city.add(bg);
+    return {
+      group: bg,
+      wingL,
+      wingR,
+      angleOff: (idx / 5) * Math.PI * 2,
+      radius: 0.85 + (idx % 3) * 0.28,
+      baseY: 2.05 + (idx % 3) * 0.22,
+      speed: 0.55 + (idx % 2) * 0.14
+    };
+  });
+
+  animatedCallbacks.push((time) => {
+    // Basketball arcs back & forth between the two hoops with crisp court bounces
+    const cycle = (time * 0.72) % 2;
+    const dir = cycle < 1 ? cycle : 2 - cycle;
+    const bx = -3.72 + dir * 1.08;
+    const bz = 3.84 + Math.sin(dir * Math.PI * 2) * 0.18;
+    const bounce = Math.abs(Math.sin(time * 5.2)) * 0.34;
+    const shotArc = Math.sin(dir * Math.PI) * 0.42;
+    bball.position.set(bx, 0.075 + Math.max(bounce, shotArc), bz);
+    bball.rotation.z = -time * 6;
+
+    // Birds circling with gentle flapping wings
+    birds.forEach((b, i) => {
+      const a = time * b.speed + b.angleOff;
+      b.group.position.set(
+        -2.45 + Math.cos(a) * b.radius,
+        b.baseY + Math.sin(time * 2.2 + i) * 0.14,
+        -2.35 + Math.sin(a) * b.radius
+      );
+      b.group.rotation.y = -a;
+      const flap = Math.sin(time * 9.5 + i * 1.4) * 0.58;
+      b.wingL.rotation.z = flap;
+      b.wingR.rotation.z = -flap;
+    });
+  });
 }

@@ -25,7 +25,7 @@ export class Monopoly3DScene {
     this.container = container;
     this.onTileClick = onTileClick;
     this.isNight = false;
-    this.cameraMode = 'overview';
+    this.cameraMode = 'auto';
     this.userInteracting = false;
     this.lastUserDragTime = 0;
 
@@ -44,6 +44,8 @@ export class Monopoly3DScene {
     this.flyingBills = [];
     this.flyingCoins = [];
     this.tileBounces = [];
+    this.tileFlips = [];
+    this.bankruptAnims = [];
     this.diceAnim = null;
     this.cardAnim = null;
     this.clubPartyAnim = null;
@@ -423,7 +425,7 @@ export class Monopoly3DScene {
     this.diceMeshes[idx].rotation.copy(this.getEulerForDieFace(num, idx === 0 ? 0.22 : -0.3));
   }
 
-  rollDice3D(d1, d2, onComplete) {
+  rollDice3D(d1, d2, onComplete, fromSideIdx = 0, speedMult = 1) {
     if (this.cameraMode === 'auto') {
       this.setAutoCameraGoal(new THREE.Vector3(0, 8.6, 7.6), new THREE.Vector3(0, 0.3, 0));
     }
@@ -431,12 +433,24 @@ export class Monopoly3DScene {
       { pos: new THREE.Vector3(-0.52, BOARD_TOP_Y + 0.29, 0.12), num: d1, yaw: (Math.random() - 0.5) * 0.9 },
       { pos: new THREE.Vector3(0.52, BOARD_TOP_Y + 0.29, -0.1), num: d2, yaw: (Math.random() - 0.5) * 0.9 }
     ];
-    const starts = [new THREE.Vector3(-1.8, 3.6, 1.5), new THREE.Vector3(1.8, 3.8, 1.4)];
+    // Launch dice from the active player's board side (0=bottom, 1=left, 2=top, 3=right)
+    const side = ((fromSideIdx % 4) + 4) % 4;
+    let starts;
+    if (side === 1) {
+      starts = [new THREE.Vector3(-3.8, 3.6, -1.1), new THREE.Vector3(-3.6, 3.8, 1.1)];
+    } else if (side === 2) {
+      starts = [new THREE.Vector3(-1.4, 3.6, -3.7), new THREE.Vector3(1.4, 3.8, -3.5)];
+    } else if (side === 3) {
+      starts = [new THREE.Vector3(3.8, 3.6, -1.1), new THREE.Vector3(3.6, 3.8, 1.1)];
+    } else {
+      starts = [new THREE.Vector3(-1.8, 3.6, 3.2), new THREE.Vector3(1.8, 3.8, 3.1)];
+    }
     const startRots = [
       new THREE.Vector3(Math.random() * 6, Math.random() * 6, Math.random() * 6),
       new THREE.Vector3(Math.random() * 6, Math.random() * 6, Math.random() * 6)
     ];
-    this.diceAnim = { elapsed: 0, duration: 1.55, starts, targets, startRots, onComplete };
+    const mult = Math.max(0.5, speedMult || 1);
+    this.diceAnim = { elapsed: 0, duration: 1.55 / mult, starts, targets, startRots, onComplete };
   }
 
   buildActiveHalo() {
@@ -638,6 +652,42 @@ export class Monopoly3DScene {
     });
   }
 
+  triggerMortgageFlip(tileId, mortgaged) {
+    const mesh = this.tileById[tileId];
+    if (!mesh) return;
+    const tr = this.getTileTransform(tileId);
+    const col = mortgaged ? 0xef4444 : 0x38bdf8;
+    this.tileFlips.push({ mesh, baseY: BOARD_TOP_Y + 0.004, baseRotX: -Math.PI / 2, elapsed: 0, duration: 0.56 });
+    this.spawnShockwave(new THREE.Vector3(tr.x, BOARD_TOP_Y, tr.z), col, 2.4);
+    this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.35, tr.z), col, 14);
+  }
+
+  triggerHouseDemolish(tileId) {
+    const tr = this.getTileTransform(tileId);
+    this.bounceTile(tileId, 0);
+    this.spawnShockwave(new THREE.Vector3(tr.x, BOARD_TOP_Y, tr.z), 0x94a3b8, 2.1);
+    this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.35, tr.z), 0xcbd5e1, 14);
+    this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.25, tr.z), 0x92400e, 8);
+  }
+
+  triggerBankruptcy(playerId) {
+    const mesh = this.tokenMeshes[playerId];
+    if (!mesh) return;
+    const pos = mesh.position.clone();
+    if (this.cameraMode === 'auto') {
+      const len = Math.hypot(pos.x, pos.z) || 1;
+      this.setAutoCameraGoal(
+        new THREE.Vector3(pos.x * 0.4 + (pos.x / len) * 8.2, 7.6, pos.z * 0.4 + (pos.z / len) * 8.2),
+        new THREE.Vector3(pos.x * 0.6, 0.5, pos.z * 0.6)
+      );
+    }
+    this.spawnShockwave(pos, 0xdc2626, 3.2);
+    this.spawnBurst(pos.clone().add(new THREE.Vector3(0, 0.45, 0)), 0x475569, 24);
+    this.spawnBurst(pos.clone().add(new THREE.Vector3(0, 0.55, 0)), 0xdc2626, 16);
+    mesh.visible = true;
+    this.bankruptAnims.push({ mesh, playerId, startY: pos.y, elapsed: 0, duration: 1.05 });
+  }
+
   spawnMoneyTransfer(fromPos, toPos, count = 7, colorHex = 0x22c55e) {
     const geo = new THREE.BoxGeometry(0.32, 0.014, 0.16);
     for (let i = 0; i < count; i++) {
@@ -770,7 +820,8 @@ export class Monopoly3DScene {
     let anyInJail = false;
     players.forEach((p) => {
       if (p.bankrupt) {
-        if (this.tokenMeshes[p.id]) this.tokenMeshes[p.id].visible = false;
+        const isDying = this.bankruptAnims.some(b => b.playerId === p.id);
+        if (this.tokenMeshes[p.id] && !isDying) this.tokenMeshes[p.id].visible = false;
         return;
       }
       if (p.inJail) anyInJail = true;
@@ -847,7 +898,7 @@ export class Monopoly3DScene {
     return this.hopAnims.some(h => h.playerId === playerId);
   }
 
-  animateTokenStep(playerId, toTileId, inJail, slotIndex, onDone, isLongJump = false) {
+  animateTokenStep(playerId, toTileId, inJail, slotIndex, onDone, isLongJump = false, speedMult = 1) {
     const mesh = this.tokenMeshes[playerId];
     if (!mesh) { if (onDone) onDone(); return; }
     const start = mesh.position.clone();
@@ -855,7 +906,8 @@ export class Monopoly3DScene {
     if (this.cameraMode === 'auto') this.focusCameraOnTile(toTileId);
     const dist = start.distanceTo(end);
     const longMove = isLongJump || inJail || dist > 2.6;
-    const duration = longMove ? 0.85 : 0.36;
+    const mult = Math.max(0.5, speedMult || 1);
+    const duration = (longMove ? 0.85 : 0.36) / mult;
     const peak = longMove ? 1.85 : 0.56;
     const dirYaw = Math.atan2(end.x - start.x, end.z - start.z);
     this.hopAnims.push({ playerId, mesh, start, end, dirYaw, elapsed: 0, duration, peak, onDone });
@@ -989,7 +1041,10 @@ export class Monopoly3DScene {
             hotel.position.set(0, 0, bandZ);
             hg.add(hotel);
             this.triggerDropAnim(hotel, 0);
-            this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.5, tr.z), 0xdc2626, 18);
+            this.bounceTile(tile.id, 0);
+            this.spawnShockwave(new THREE.Vector3(tr.x, BOARD_TOP_Y, tr.z), 0xfacc15, 3.0);
+            this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.55, tr.z), 0xdc2626, 20);
+            this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.45, tr.z), 0xfacc15, 16);
           } else {
             for (let h = 0; h < info.houses; h++) {
               const house = this.createHouseMesh();
@@ -1290,6 +1345,36 @@ export class Monopoly3DScene {
       if (u >= 1) {
         tb.mesh.position.y = tb.baseY;
         this.tileBounces.splice(i, 1);
+      }
+    }
+
+    // 3D Mortgage / Unmortgage Tile Pop & Flip
+    for (let i = this.tileFlips.length - 1; i >= 0; i--) {
+      const tf = this.tileFlips[i];
+      tf.elapsed += dt;
+      const u = Math.min(1, tf.elapsed / tf.duration);
+      tf.mesh.position.y = tf.baseY + Math.sin(u * Math.PI) * 0.42;
+      tf.mesh.rotation.x = tf.baseRotX + Math.sin(u * Math.PI) * 0.55;
+      if (u >= 1) {
+        tf.mesh.position.y = tf.baseY;
+        tf.mesh.rotation.x = tf.baseRotX;
+        this.tileFlips.splice(i, 1);
+      }
+    }
+
+    // 3D Bankruptcy Token Dramatic Spin & Shrink Exit
+    for (let i = this.bankruptAnims.length - 1; i >= 0; i--) {
+      const ba = this.bankruptAnims[i];
+      ba.elapsed += dt;
+      const u = Math.min(1, ba.elapsed / ba.duration);
+      ba.mesh.position.y = ba.startY + Math.sin(u * Math.PI * 0.6) * 0.9 - u * 0.25;
+      ba.mesh.rotation.y += dt * 16;
+      const sc = Math.max(0.01, 1 - u * u);
+      ba.mesh.scale.set(sc, sc, sc);
+      if (u >= 1) {
+        ba.mesh.visible = false;
+        ba.mesh.scale.set(1, 1, 1);
+        this.bankruptAnims.splice(i, 1);
       }
     }
 

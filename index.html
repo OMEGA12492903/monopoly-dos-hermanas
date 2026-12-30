@@ -9,16 +9,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=13" />
+  <link rel="stylesheet" href="./styles.css?v=14" />
 </head>
 <body>
 
   <!-- RAZOR-SHARP NATIVE HD PARALLAX BACKDROP -->
   <div id="bg-stage">
-    <img id="bg-img-day" class="bg-layer active" src="./assets/bg_day.jpg?v=13" alt="" />
-    <img id="bg-img-sunset" class="bg-layer" src="./assets/bg_sunset.jpg?v=13" alt="" />
-    <img id="bg-img-night" class="bg-layer" src="./assets/bg_night.jpg?v=13" alt="" />
-    <img id="bg-img-galaxy" class="bg-layer" src="./assets/bg_galaxy.jpg?v=13" alt="" />
+    <img id="bg-img-day" class="bg-layer active" src="./assets/bg_day.jpg?v=14" alt="" />
+    <img id="bg-img-sunset" class="bg-layer" src="./assets/bg_sunset.jpg?v=14" alt="" />
+    <img id="bg-img-night" class="bg-layer" src="./assets/bg_night.jpg?v=14" alt="" />
+    <img id="bg-img-galaxy" class="bg-layer" src="./assets/bg_galaxy.jpg?v=14" alt="" />
     <div id="bg-vignette"></div>
   </div>
 
@@ -28,7 +28,7 @@
   <!-- NON-BLOCKING MONOPOLY PLUS CINEMATIC FX LAYER (SPLASHES, JAIL BARS, FLOATING CASH) -->
   <div id="mp-fx-layer" aria-hidden="true"></div>
 
-  <!-- TOP CONSOLE HUD BAR -->
+  <!-- TOP CONSOLE HUD BAR (CLEAN 3-CONTROL MONOPOLY PLUS BAR) -->
   <header class="mp-topbar">
     <!-- Classic Red MONOPOLY Box Plaque -->
     <div class="mp-logo-plaque">
@@ -36,24 +36,12 @@
       <div class="mp-logo-sub">Dos Hermanas 3D</div>
     </div>
 
-    <!-- Compact Light Console Controls -->
+    <!-- Clean Minimal 3-Button Frosted Bar: Cámara · Fondo · Menú ☰ -->
     <div class="mp-toolbar">
-      <div class="mp-seg-group" role="group" aria-label="Cámara">
-        <button id="cam-auto" onclick="window.app.setCam('auto')" class="mp-tool-btn active" title="Cámara cinematográfica">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mp-ico-sm"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-          <span class="mp-hide-sm">Auto</span>
-        </button>
-        <button id="cam-overview" onclick="window.app.setCam('overview')" class="mp-tool-btn" title="Vista completa del tablero">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mp-ico-sm"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
-          <span class="mp-hide-sm">Tablero</span>
-        </button>
-        <button id="cam-street" onclick="window.app.setCam('street')" class="mp-tool-btn" title="Vista de calle">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mp-ico-sm"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg>
-          <span class="mp-hide-sm">Calle</span>
-        </button>
-      </div>
-
-      <div class="mp-tool-sep"></div>
+      <button id="btn-cam-cycle" onclick="window.app.cycleCam()" class="mp-tool-btn active" title="Cambiar cámara (Auto · Tablero · Calle)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mp-ico-sm"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        <span id="cam-btn-label">Auto</span>
+      </button>
 
       <!-- Background Selector -->
       <div class="mp-theme-wrap">
@@ -64,35 +52,62 @@
         </button>
         <div id="theme-popover" class="mp-popover hidden">
           <button id="th-day" onclick="window.app.setTheme('day')" class="mp-pop-item active">
-            <img class="mp-pop-thumb" src="./assets/bg_day.jpg?v=13" alt="" />
+            <img class="mp-pop-thumb" src="./assets/bg_day.jpg?v=14" alt="" />
             <span>Tarde Andaluza</span>
           </button>
           <button id="th-sunset" onclick="window.app.setTheme('sunset')" class="mp-pop-item">
-            <img class="mp-pop-thumb" src="./assets/bg_sunset.jpg?v=13" alt="" />
+            <img class="mp-pop-thumb" src="./assets/bg_sunset.jpg?v=14" alt="" />
             <span>Atardecer Dorado</span>
           </button>
           <button id="th-night" onclick="window.app.setTheme('night')" class="mp-pop-item">
-            <img class="mp-pop-thumb" src="./assets/bg_night.jpg?v=13" alt="" />
+            <img class="mp-pop-thumb" src="./assets/bg_night.jpg?v=14" alt="" />
             <span>Noche Estrellada</span>
           </button>
           <button id="th-galaxy" onclick="window.app.setTheme('galaxy')" class="mp-pop-item">
-            <img class="mp-pop-thumb" src="./assets/bg_galaxy.jpg?v=13" alt="" />
+            <img class="mp-pop-thumb" src="./assets/bg_galaxy.jpg?v=14" alt="" />
             <span>Galaxia</span>
           </button>
         </div>
       </div>
 
-      <button id="btn-sound" onclick="window.app.toggleSound()" class="mp-tool-btn mp-tool-icon" title="Sonido"></button>
-      <button id="btn-history" onclick="window.app.toggleHistory()" class="mp-tool-btn mp-tool-icon" title="Historial de la partida">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mp-ico-sm"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
-      </button>
-      <button onclick="document.getElementById('rules-modal').classList.remove('hidden')" class="mp-tool-btn mp-tool-icon" title="Reglas">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mp-ico-sm"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-      </button>
-      <button onclick="window.app.openSetup()" class="mp-tool-btn mp-tool-new" title="Nueva partida">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="mp-ico-sm"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>
-        <span class="mp-hide-sm">Nueva</span>
-      </button>
+      <!-- Compact Console Menu Popover -->
+      <div class="mp-theme-wrap">
+        <button id="btn-main-menu" onclick="window.app.toggleMainMenu()" class="mp-tool-btn mp-tool-new" title="Menú de partida">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="mp-ico-sm"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          <span class="mp-hide-sm">Menú</span>
+        </button>
+        <div id="menu-popover" class="mp-popover mp-menu-popover hidden">
+          <button id="menu-sound-btn" onclick="window.app.toggleSound()" class="mp-pop-item">
+            <span id="menu-sound-ico" class="mp-menu-ico"></span>
+            <span style="flex:1;">Efectos SFX</span>
+            <span id="menu-sound-badge" class="mp-menu-badge on">ON</span>
+          </button>
+          <button id="menu-music-btn" onclick="window.app.toggleMusic()" class="mp-pop-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mp-ico-sm"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            <span style="flex:1;">Música ambiente</span>
+            <span id="menu-music-badge" class="mp-menu-badge">OFF</span>
+          </button>
+          <button id="menu-fastbots-btn" onclick="window.app.toggleFastBots()" class="mp-pop-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mp-ico-sm"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg>
+            <span style="flex:1;">Bots rápidos</span>
+            <span id="menu-fastbots-badge" class="mp-menu-badge">x1</span>
+          </button>
+          <div class="mp-menu-sep"></div>
+          <button onclick="window.app.toggleHistory(); window.app.closeMenus();" class="mp-pop-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mp-ico-sm"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+            <span>Historial</span>
+          </button>
+          <button onclick="document.getElementById('rules-modal').classList.remove('hidden'); window.app.closeMenus();" class="mp-pop-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mp-ico-sm"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span>Reglas</span>
+          </button>
+          <div class="mp-menu-sep"></div>
+          <button onclick="window.app.openSetup(); window.app.closeMenus();" class="mp-pop-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="mp-ico-sm"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>
+            <span>Nueva partida</span>
+          </button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -150,12 +165,12 @@
     </div>
   </div>
 
-  <!-- BOTTOM MONOPOLY PLUS PLAYER CARDS + GREEN CONSOLE BAR -->
+  <!-- BOTTOM MONOPOLY PLUS PLAYER CARDS + DYNAMIC TURN-COLOR CONSOLE BAR -->
   <footer class="mp-bottom-dock">
     <!-- IES Gonzalo Nazareno Contextual Bar -->
     <div id="jail-bar" class="mp-context-bar hidden">
       <span id="jail-status-txt" class="mp-context-txt"></span>
-      <button id="btn-jail-pay" onclick="window.app.payJailFine()" class="mp-btn mp-btn-gold mp-btn-sm">Pagar fianza (50 €)</button>
+      <button id="btn-jail-pay" onclick="window.app.payJailFine()" class="mp-btn mp-btn-gold mp-btn-sm">Pagar fianza (ℳ 50)</button>
       <button id="btn-jail-card" onclick="window.app.useJailCard()" class="mp-btn mp-btn-green mp-btn-sm hidden">Usar Justificante</button>
     </div>
 
@@ -166,10 +181,10 @@
       <button onclick="window.app.bankruptcy()" class="mp-btn mp-btn-danger mp-btn-sm">Bancarrota</button>
     </div>
 
-    <!-- ICONIC MONOPOLY PLUS HORIZONTAL PLAYER CARDS (ALWAYS VISIBLE) -->
+    <!-- ICONIC MONOPOLY PLUS HORIZONTAL PLAYER CARDS (ALWAYS VISIBLE, PERSISTENT SMOOTH NODES) -->
     <div id="players-list-desktop" class="mp-plus-players-row" aria-label="Jugadores"></div>
 
-    <!-- MONOPOLY PLUS GREEN CONSOLE ACTION BAR (EMBEDDED CONSOLE PROMPTS) -->
+    <!-- MONOPOLY PLUS DYNAMIC CONSOLE ACTION BAR (FLAT BORDERLESS PROMPTS) -->
     <div class="mp-plus-footer-bar">
       <button id="btn-roll" onclick="window.app.roll()" class="mp-console-prompt primary">
         <span class="mp-prompt-orb">
@@ -223,9 +238,14 @@
       </div>
 
       <div class="mp-lobby-body mp-scroll">
+        <button id="btn-continue-save" type="button" onclick="window.app.continueSavedGame()" class="mp-btn mp-btn-gold hidden" style="width:100%;padding:11px 16px;font-size:13px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="mp-ico"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span id="btn-continue-label">Continuar partida guardada</span>
+        </button>
+
         <div>
           <div class="mp-section-head">
-            <span class="mp-section-label">Jugadores en mesa</span>
+            <span class="mp-section-label">Jugadores · Ficha y color</span>
             <div class="mp-count-tabs">
               <button id="cnt-2" type="button" onclick="window.app.setCount(2)" class="mp-count-tab">2</button>
               <button id="cnt-3" type="button" onclick="window.app.setCount(3)" class="mp-count-tab active">3</button>
@@ -250,9 +270,72 @@
           <div class="mp-rule-row" style="padding-top:10px;border-top:1px solid rgba(255,255,255,0.15);">
             <div class="mp-rule-title">Dinero inicial</div>
             <div class="mp-count-tabs">
-              <button id="money-1000" type="button" onclick="window.app.setStartMoney(1000)" class="mp-count-tab">1.000 €</button>
-              <button id="money-1500" type="button" onclick="window.app.setStartMoney(1500)" class="mp-count-tab active">1.500 €</button>
-              <button id="money-2000" type="button" onclick="window.app.setStartMoney(2000)" class="mp-count-tab">2.000 €</button>
+              <button id="money-1000" type="button" onclick="window.app.setStartMoney(1000)" class="mp-count-tab">ℳ 1.000</button>
+              <button id="money-1500" type="button" onclick="window.app.setStartMoney(1500)" class="mp-count-tab active">ℳ 1.500</button>
+              <button id="money-2000" type="button" onclick="window.app.setStartMoney(2000)" class="mp-count-tab">ℳ 2.000</button>
+            </div>
+          </div>
+
+          <!-- OPTIONAL MECHANICS — ALL OFF BY DEFAULT SO PLAYER CHOOSES -->
+          <div style="padding-top:10px;border-top:1px solid rgba(255,255,255,0.15);display:flex;flex-direction:column;gap:9px;">
+            <div class="mp-opt-group-head">
+              <span class="mp-section-label">Mecánicas opcionales</span>
+              <span class="mp-opt-badge">Desactivadas de base</span>
+            </div>
+
+            <div class="mp-rule-row">
+              <div>
+                <div class="mp-rule-title">Subastas al pasar de comprar</div>
+                <div class="mp-rule-desc">Si alguien rechaza una calle, todos pujan al mejor postor</div>
+              </div>
+              <label class="mp-switch">
+                <input id="opt-auctions" type="checkbox" />
+                <span class="mp-switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="mp-rule-row">
+              <div>
+                <div class="mp-rule-title">Ofertas de negociación de Bots</div>
+                <div class="mp-rule-desc">La CPU te propondrá intercambios en su turno</div>
+              </div>
+              <label class="mp-switch">
+                <input id="opt-bot-trades" type="checkbox" />
+                <span class="mp-switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="mp-rule-row">
+              <div>
+                <div class="mp-rule-title">Autoguardado de partida</div>
+                <div class="mp-rule-desc">Guarda tu progreso en el navegador para retomarlo luego</div>
+              </div>
+              <label class="mp-switch">
+                <input id="opt-autosave" type="checkbox" />
+                <span class="mp-switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="mp-rule-row">
+              <div>
+                <div class="mp-rule-title">Modo rápido para Bots (x2)</div>
+                <div class="mp-rule-desc">Acelera dados y movimientos de los jugadores CPU</div>
+              </div>
+              <label class="mp-switch">
+                <input id="opt-fast-bots" type="checkbox" />
+                <span class="mp-switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="mp-rule-row">
+              <div>
+                <div class="mp-rule-title">Música ambiente Monopoly</div>
+                <div class="mp-rule-desc">Melodía suave de fondo mientras juegas (activable en Menú)</div>
+              </div>
+              <label class="mp-switch">
+                <input id="opt-music" type="checkbox" />
+                <span class="mp-switch-slider"></span>
+              </label>
             </div>
           </div>
 
@@ -260,19 +343,19 @@
             <div class="mp-section-label" style="margin-bottom:7px;">Escenario 3D</div>
             <div class="mp-bg-grid">
               <button type="button" id="setup-th-day" onclick="window.app.setTheme('day')" class="mp-bg-card active">
-                <img src="./assets/bg_day.jpg?v=13" alt="" />
+                <img src="./assets/bg_day.jpg?v=14" alt="" />
                 <span>Tarde</span>
               </button>
               <button type="button" id="setup-th-sunset" onclick="window.app.setTheme('sunset')" class="mp-bg-card">
-                <img src="./assets/bg_sunset.jpg?v=13" alt="" />
+                <img src="./assets/bg_sunset.jpg?v=14" alt="" />
                 <span>Atardecer</span>
               </button>
               <button type="button" id="setup-th-night" onclick="window.app.setTheme('night')" class="mp-bg-card">
-                <img src="./assets/bg_night.jpg?v=13" alt="" />
+                <img src="./assets/bg_night.jpg?v=14" alt="" />
                 <span>Noche</span>
               </button>
               <button type="button" id="setup-th-galaxy" onclick="window.app.setTheme('galaxy')" class="mp-bg-card">
-                <img src="./assets/bg_galaxy.jpg?v=13" alt="" />
+                <img src="./assets/bg_galaxy.jpg?v=14" alt="" />
                 <span>Galaxia</span>
               </button>
             </div>
@@ -290,6 +373,33 @@
   <!-- BUY PROPERTY DEED MODAL -->
   <div id="decision-modal" class="mp-modal-backdrop hidden">
     <div id="decision-content" class="mp-deed-dialog"></div>
+  </div>
+
+  <!-- LIVE AUCTION MODAL (OPTIONAL MECHANIC) -->
+  <div id="auction-modal" class="mp-modal-backdrop hidden">
+    <div class="mp-modal-shell mp-modal-md">
+      <div class="mp-modal-head">
+        <h2 class="mp-modal-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="mp-ico"><path d="M14 13l-8.5 8.5a2.12 2.12 0 0 1-3-3L11 10"/><path d="M16 16l6-6"/><path d="M8 8l6-6"/><path d="M9 7l8 8"/><path d="M21 11l-8-8"/></svg>
+          <span>Subasta en Vivo</span>
+        </h2>
+        <span id="auction-timer-txt" class="mp-auction-clock">8s</span>
+      </div>
+      <div id="auction-body" class="mp-auction-wrap"></div>
+    </div>
+  </div>
+
+  <!-- INCOMING BOT TRADE OFFER MODAL (OPTIONAL MECHANIC) -->
+  <div id="bot-offer-modal" class="mp-modal-backdrop hidden">
+    <div class="mp-modal-shell mp-modal-md">
+      <div class="mp-modal-head">
+        <h2 class="mp-modal-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="mp-ico"><path d="M7 10H20l-3.5-3.5"/><path d="M17 14H4l3.5 3.5"/></svg>
+          <span>Propuesta de Trato</span>
+        </h2>
+      </div>
+      <div id="bot-offer-body" class="mp-auction-wrap"></div>
+    </div>
   </div>
 
   <!-- SUERTE / CAJA NAZARENA CARD MODAL -->
@@ -319,14 +429,14 @@
   </div>
 
   <!-- MONOPOLY PLUS SPLIT TRADE MODAL -->
-  <div id="trade-modal" class="mp-modal-backdrop hidden" onclick="if(event.target===this) this.classList.add('hidden')">
+  <div id="trade-modal" class="mp-modal-backdrop hidden" onclick="if(event.target===this) window.app.closeTrade()">
     <div class="mp-modal-shell mp-modal-xl">
       <div class="mp-modal-head">
         <h2 class="mp-modal-title">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="mp-ico"><path d="M7 10H20l-3.5-3.5"/><path d="M17 14H4l3.5 3.5"/></svg>
           <span>Negociación de Trato</span>
         </h2>
-        <button onclick="document.getElementById('trade-modal').classList.add('hidden')" class="mp-close-btn" aria-label="Cerrar">
+        <button onclick="window.app.closeTrade()" class="mp-close-btn" aria-label="Cerrar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" class="mp-ico-sm"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
@@ -345,16 +455,16 @@
       </div>
       <div class="mp-rules-list mp-scroll">
         <div class="mp-rule-item">
-          <strong>3 Estaciones Nocturnas:</strong> <b>Privé</b>, <b>La B3</b> y <b>Club Kristal</b> sustituyen a las estaciones de tren. Alquileres: <b>50 €</b> (1 estación), <b>100 €</b> (2 estaciones) y <b>200 €</b> (las 3).
+          <strong>3 Estaciones Nocturnas:</strong> <b>Privé</b>, <b>La B3</b> y <b>Club Kristal</b> sustituyen a las estaciones de tren. Alquileres: <b>ℳ 50</b> (1 estación), <b>ℳ 100</b> (2 estaciones) y <b>ℳ 200</b> (las 3).
         </div>
         <div class="mp-rule-item">
-          <strong>Cárcel IES Gonzalo Nazareno:</strong> Si caes en la casilla 30 o sacas 3 dobles seguidos vas a Jefatura. Puedes salir sacando dobles, pagando 50 € de fianza o usando un Justificante firmado.
+          <strong>Cárcel IES Gonzalo Nazareno:</strong> Si caes en la casilla 30 o sacas 3 dobles seguidos vas a Jefatura. Puedes salir sacando dobles, pagando <b>ℳ 50</b> de fianza o usando un Justificante firmado.
         </div>
         <div class="mp-rule-item">
           <strong>Construcción y Monopolios:</strong> Al reunir todas las calles de un mismo color, el alquiler se duplica y puedes construir hasta 4 casas 3D y 1 hotel directamente sobre el tablero.
         </div>
         <div class="mp-rule-item">
-          <strong>Controles 3D:</strong> Arrastra para rotar el tablero 360°, haz zoom con la rueda o dos dedos y toca cualquier casilla para abrir su escritura oficial.
+          <strong>Mecánicas opcionales:</strong> Desde el Lobby puedes activar a tu gusto Subastas, Ofertas de Bots, Autoguardado, Bots x2 y Música ambiente.
         </div>
       </div>
     </div>
@@ -365,6 +475,6 @@
     <div id="victory-content" class="mp-modal-shell mp-modal-sm"></div>
   </div>
 
-  <script type="module" src="./game.js?v=13"></script>
+  <script type="module" src="./game.js?v=14"></script>
 </body>
 </html>

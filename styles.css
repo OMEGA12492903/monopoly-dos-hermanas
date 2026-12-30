@@ -412,18 +412,27 @@ html, body {
 }
 .mp-plus-card.is-bankrupt { opacity: 0.45; filter: grayscale(0.85); }
 
-/* Active Player Top Bright Dice Banner (exact vivid top glow from Mark's card!) */
+/* Active Player Top Bright Dice Banner (smooth slide-open transition on turn change!) */
 .mp-plus-turn-bar {
-  height: 27px;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  border-bottom: 0 solid rgba(255, 255, 255, 0.65);
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--p-color) 52%, #ffffff) 0%,
     color-mix(in srgb, var(--p-color) 92%, #00ff44) 38%,
     var(--p-color) 100%
   );
-  border-bottom: 1px solid rgba(255, 255, 255, 0.65);
   display: flex; align-items: center; justify-content: center; gap: 6px;
   box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.42);
+  transition: max-height 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, border-bottom-width 0.25s ease;
+}
+.mp-plus-card.is-active .mp-plus-turn-bar {
+  max-height: 28px;
+  height: 27px;
+  opacity: 1;
+  border-bottom-width: 1px;
 }
 .mp-dual-dice { height: 21px; width: auto; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.36)); }
 .mp-plus-turn-jail {
@@ -471,6 +480,7 @@ html, body {
   color: #ffffff; font-family: var(--font-ui); font-size: 14px; font-weight: 700;
   font-variant-numeric: tabular-nums; line-height: 1;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  transition: font-size 0.26s ease, color 0.26s ease;
 }
 .mp-plus-card.is-active .mp-plus-money {
   color: var(--mp-gold);
@@ -494,6 +504,7 @@ html, body {
   gap: 2.5px;
   align-items: end;
   min-height: 40px;
+  transition: min-height 0.3s ease, padding 0.3s ease;
 }
 .mp-plus-card.is-active .mp-plus-grid { min-height: 46px; padding: 6px 5px 6px; }
 .mp-plus-col { display: flex; flex-direction: column-reverse; gap: 2px; align-items: stretch; }
@@ -502,6 +513,7 @@ html, body {
   background: rgba(8, 18, 26, 0.44);
   border: 0.5px solid rgba(255, 255, 255, 0.12);
   padding: 0; appearance: none;
+  transition: height 0.25s ease, transform 0.14s ease;
 }
 .mp-plus-card.is-active .mp-plus-deed { height: 11px; }
 .mp-plus-deed.owned {
@@ -513,17 +525,31 @@ html, body {
 }
 .mp-plus-deed.owned:hover { transform: scale(1.28); z-index: 5; }
 .mp-plus-deed.mortgaged { opacity: 0.45; background: #cbd5e1; }
-.mp-plus-deed.has-houses::after,
-.mp-plus-deed.has-hotel::after {
-  content: ''; position: absolute; top: -5px; left: 50%; transform: translateX(-50%);
-  width: 5px; height: 3.5px; border-radius: 1px; border: 0.5px solid #ffffff;
+/* Readable House Count (1-4) & Hotel (H) Badge on Owned Mini-Deeds */
+.mp-plus-deed[data-build]::after {
+  content: attr(data-build);
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 9px;
+  height: 9px;
+  padding: 0 2px;
+  border-radius: 2px;
+  border: 0.6px solid #ffffff;
+  color: #ffffff;
+  font-size: 6.5px;
+  font-weight: 900;
+  line-height: 8px;
+  text-align: center;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
 }
-.mp-plus-deed.has-houses::after { background: #22c55e; }
-.mp-plus-deed.has-hotel::after { background: #ef4444; }
+.mp-plus-deed.has-houses::after { background: #16a34a; }
+.mp-plus-deed.has-hotel::after { background: #dc2626; }
 
 /* ==========================================================================
    DYNAMIC MONOPOLY PLUS BOTTOM RIBBON — CHANGES COLOR WITH ACTIVE PLAYER!!
-   (Smooth satin gradient in --turn-color, clean white console prompts!)
+   (Smooth satin gradient in --turn-color, flat borderless console prompts!)
    ========================================================================== */
 .mp-plus-footer-bar {
   pointer-events: auto;
@@ -541,40 +567,39 @@ html, body {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
   transition: background 0.45s ease;
 }
 
-/* Clean Minimal Ubisoft Monopoly Plus Console Prompts Directly on the Turn Ribbon */
+/* Flat Borderless Ubisoft Monopoly Plus Console Prompts Directly on the Turn Ribbon */
 .mp-console-prompt {
   appearance: none;
-  border: 1.5px solid rgba(255, 255, 255, 0.45);
-  background: rgba(0, 0, 0, 0.16);
+  border: 1.5px solid transparent;
+  background: transparent;
   color: #ffffff;
   font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  padding: 4px 13px 4px 6px;
+  padding: 4px 10px 4px 5px;
   border-radius: 999px;
   cursor: pointer;
   display: inline-flex; align-items: center; gap: 7px;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.48);
   transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
   white-space: nowrap;
 }
 .mp-console-prompt:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.22);
-  border-color: #ffffff;
+  background: rgba(255, 255, 255, 0.2);
 }
 .mp-console-prompt:active:not(:disabled) { transform: scale(0.97); }
 .mp-console-prompt:disabled { opacity: 0.42; cursor: not-allowed; }
 
-/* Primary action (Roll / End Turn) uses crisp white frosted Monopoly Plus highlight (NO clashing red!) */
+/* Primary action (Roll / End Turn) uses crisp white Monopoly Plus highlight */
 .mp-console-prompt.primary,
 .mp-console-prompt.endturn {
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(255, 255, 255, 0.95);
   border-color: #ffffff;
   color: var(--mp-ink);
   text-shadow: none;
@@ -1295,6 +1320,108 @@ html, body {
   20%  { opacity: 1; transform: translate(-50%, -6px) scale(1.08); }
   80%  { opacity: 1; transform: translate(-50%, -22px) scale(1); }
   100% { opacity: 0; transform: translate(-50%, -34px) scale(0.9); }
+}
+
+/* ==========================================================================
+   MENU POPOVER, COLOR SWATCH PICKER, AUCTION & BOT OFFER MODALS
+   ========================================================================== */
+.mp-menu-popover { width: 224px; }
+.mp-menu-ico { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; }
+.mp-menu-badge {
+  font-size: 9.5px; font-weight: 900; padding: 2px 7px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16); color: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.28); text-transform: uppercase;
+}
+.mp-menu-badge.on {
+  background: #2ca657; color: #ffffff; border-color: #86efac;
+}
+.mp-menu-sep { height: 1px; background: rgba(255, 255, 255, 0.16); margin: 3px 4px; }
+
+/* Independent Color Swatches Row inside Lobby Player Slot */
+.mp-color-picker {
+  display: flex; align-items: center; justify-content: space-between; gap: 5px;
+  padding-top: 4px; border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+.mp-color-label {
+  font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--mp-text-dim); margin-right: 4px;
+}
+.mp-color-dots { display: flex; align-items: center; gap: 5px; }
+.mp-color-swatch {
+  appearance: none; width: 20px; height: 20px; border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.35); cursor: pointer; padding: 0;
+  transition: transform 0.13s ease, border-color 0.13s ease, box-shadow 0.13s ease;
+}
+.mp-color-swatch:hover { transform: scale(1.14); border-color: rgba(255, 255, 255, 0.85); }
+.mp-color-swatch.active {
+  transform: scale(1.2); border-color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.45), 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* Optional Mechanics Group Header */
+.mp-opt-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mp-opt-badge {
+  font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em;
+  padding: 2px 7px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.32);
+  color: var(--mp-gold);
+}
+
+/* Live Auction & Bot Offer Modals */
+.mp-auction-wrap { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+.mp-auction-clock {
+  font-family: var(--font-cond); font-size: 18px; font-weight: 700; color: var(--mp-gold);
+  background: rgba(0, 0, 0, 0.3); border: 1.5px solid rgba(255, 255, 255, 0.6);
+  padding: 2px 10px; border-radius: 999px; font-variant-numeric: tabular-nums;
+}
+.mp-auction-prop {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: rgba(255, 255, 255, 0.09); border: 1.5px solid rgba(255, 255, 255, 0.32);
+  border-radius: 8px; padding: 10px 13px;
+}
+.mp-auction-swatch {
+  width: 16px; height: 42px; border-radius: 4px; border: 1.5px solid #ffffff; flex-shrink: 0;
+}
+.mp-auction-bid-box {
+  background: rgba(0, 0, 0, 0.3); border: 1.5px solid rgba(250, 204, 21, 0.65);
+  border-radius: 8px; padding: 12px 14px; text-align: center;
+  display: flex; flex-direction: column; gap: 5px;
+}
+.mp-auction-bid-big {
+  font-family: var(--font-cond); font-size: 34px; font-weight: 700; color: var(--mp-gold);
+  line-height: 1; text-shadow: 0 2px 10px rgba(250, 204, 21, 0.35);
+}
+.mp-auction-timer-track {
+  width: 100%; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.16);
+  overflow: hidden; margin-top: 4px;
+}
+.mp-auction-timer-fill {
+  height: 100%; background: linear-gradient(90deg, #2ca657 0%, #facc15 65%, #ef4444 100%);
+  transition: width 0.25s linear;
+}
+.mp-auction-bidders { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 7px; }
+.mp-auction-bidder {
+  background: rgba(255, 255, 255, 0.08); border: 1.5px solid rgba(255, 255, 255, 0.24);
+  border-radius: 6px; padding: 7px 9px; display: flex; align-items: center; gap: 7px;
+  font-size: 11.5px; font-weight: 800;
+}
+.mp-auction-bidder.leading {
+  border-color: var(--mp-gold); background: rgba(250, 204, 21, 0.16);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.28);
+}
+.mp-auction-bidder.folded { opacity: 0.42; filter: grayscale(0.8); }
+.mp-auction-controls { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
+.mp-auction-controls .mp-btn { flex: 1 1 88px; }
+
+.mp-offer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 520px) { .mp-offer-grid { grid-template-columns: 1fr; } }
+.mp-offer-box {
+  background: rgba(255, 255, 255, 0.08); border: 1.5px solid rgba(255, 255, 255, 0.34);
+  border-radius: 7px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px;
+}
+.mp-offer-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px;
+  background: rgba(0, 0, 0, 0.28); border-radius: 5px; font-size: 11.5px; font-weight: 800;
 }
 
 /* Responsive Tweaks */
