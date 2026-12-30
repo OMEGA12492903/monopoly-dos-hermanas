@@ -446,6 +446,9 @@ function renderAll() {
   if (!state) return;
   const cur = currentPlayer();
 
+  // Dynamic Ubisoft Monopoly Plus UI color: bottom ribbon, modals & highlights match active player!
+  document.documentElement.style.setProperty('--turn-color', cur.color);
+
   // Sync 3D Board
   if (scene3d) {
     scene3d.syncPlayers(state.players, cur.id);

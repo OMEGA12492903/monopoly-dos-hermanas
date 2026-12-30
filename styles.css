@@ -1,27 +1,24 @@
 /* ==========================================================================
-   MONOPOLY DOS HERMANAS 3D — AUTHENTIC UBISOFT MONOPOLY PLUS UI REPLICA
-   Cohesive translucent dark-teal acrylic frames, crisp 2px white borders,
-   glossy player-color headers, Monopoly M gold cash, signature green bottom bar,
-   and crisp physical paper Title Deeds floating over the 3D city.
+   MONOPOLY DOS HERMANAS 3D — 1:1 UBISOFT MONOPOLY PLUS INTERFACE REPLICA
+   Dynamic active-player color (--turn-color), airy translucent frosted glass,
+   exact Monopoly Plus player palette (Mark green, Nico blue, Jen purple,
+   Thomas pink), smooth satin bottom ribbon, and physical paper Title Deeds.
    ========================================================================== */
 
 :root {
-  --mp-red: #dc1f26;
-  --mp-red-dark: #9e1117;
-  --mp-green-top: #299b5b;
-  --mp-green-mid: #1d7b46;
-  --mp-green-bot: #135a32;
+  /* Dynamic color driven live by whoever's turn it is (just like Monopoly Plus!) */
+  --turn-color: #2ca657;
+
+  --mp-red: #d9232a;
   --mp-gold: #fde047;
-  --mp-gold-deep: #d99306;
-  --mp-acrylic: rgba(9, 21, 30, 0.84);
-  --mp-acrylic-deep: rgba(6, 15, 22, 0.92);
-  --mp-acrylic-soft: rgba(13, 29, 41, 0.72);
-  --mp-rim: rgba(255, 255, 255, 0.86);
-  --mp-rim-soft: rgba(255, 255, 255, 0.22);
-  --mp-paper: #fcfaf4;
-  --mp-ink: #16202c;
-  --mp-text: #f8fafc;
-  --mp-text-dim: rgba(226, 236, 245, 0.74);
+  --mp-glass-hud: rgba(26, 40, 54, 0.56);
+  --mp-glass-panel: rgba(24, 38, 52, 0.80);
+  --mp-glass-soft: rgba(255, 255, 255, 0.12);
+  --mp-rim: rgba(255, 255, 255, 0.88);
+  --mp-rim-soft: rgba(255, 255, 255, 0.34);
+  --mp-ink: #1a2430;
+  --mp-text: #ffffff;
+  --mp-text-dim: rgba(236, 244, 250, 0.80);
   --font-ui: 'Montserrat', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-cond: 'Oswald', 'Montserrat', system-ui, sans-serif;
 }
@@ -34,7 +31,7 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #060b16;
+  background: #0a1220;
   font-family: var(--font-ui);
   color: var(--mp-text);
   touch-action: none;
@@ -47,15 +44,15 @@ html, body {
 /* Icons */
 .mp-ico { width: 16px; height: 16px; flex-shrink: 0; display: inline-block; vertical-align: middle; }
 .mp-ico-sm { width: 13px; height: 13px; flex-shrink: 0; display: inline-block; vertical-align: middle; }
-.mp-die-svg { width: 20px; height: 20px; display: inline-block; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.4)); }
+.mp-die-svg { width: 20px; height: 20px; display: inline-block; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.35)); }
 
 /* Scrollbars */
 .mp-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
-.mp-scroll::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.06); border-radius: 999px; }
-.mp-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.28); border-radius: 999px; }
+.mp-scroll::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.08); border-radius: 999px; }
+.mp-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.34); border-radius: 999px; }
 
 /* ==========================================================================
-   BACKGROUND & 3D STAGE (PRESERVED RAZOR-SHARP HD PARALLAX)
+   BACKGROUND & 3D STAGE (RAZOR-SHARP HD PARALLAX)
    ========================================================================== */
 #bg-stage {
   position: fixed;
@@ -84,7 +81,7 @@ html, body {
 #bg-vignette {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 52%, transparent 52%, rgba(0, 0, 0, 0.30) 100%);
+  background: radial-gradient(circle at 50% 52%, transparent 54%, rgba(0, 0, 0, 0.28) 100%);
   pointer-events: none;
 }
 #canvas-root {
@@ -96,7 +93,7 @@ html, body {
 }
 
 /* ==========================================================================
-   TOP BAR — MINIMAL MONOPOLY PLUS CONSOLE OVERLAY (NO HEAVY WHITE NAV!)
+   TOP BAR — AIRY FROSTED MONOPOLY PLUS HUD (DYNAMIC TURN ACCENTS)
    ========================================================================== */
 .mp-topbar {
   position: fixed;
@@ -111,21 +108,20 @@ html, body {
   pointer-events: none;
 }
 
-/* Iconic Red MONOPOLY Crest */
 .mp-logo-plaque {
   pointer-events: auto;
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
-  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.48));
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.38));
 }
 .mp-logo-box {
-  background: linear-gradient(180deg, #ee2a31 0%, #c4141b 100%);
+  background: linear-gradient(180deg, #e72930 0%, #c1171e 100%);
   color: #ffffff;
   border: 2px solid #ffffff;
   border-radius: 5px;
   padding: 3px 11px 2px;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 3px 0 #7f0d12;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 2px 0 rgba(0,0,0,0.35);
   font-family: var(--font-cond);
   font-size: 18px;
   font-weight: 700;
@@ -136,8 +132,9 @@ html, body {
 .mp-logo-sub {
   margin-top: -1px;
   margin-left: 6px;
-  background: rgba(9, 21, 30, 0.86);
-  color: #fde047;
+  background: var(--mp-glass-hud);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
   border: 1.5px solid rgba(255, 255, 255, 0.72);
   border-top: none;
   border-radius: 0 0 5px 5px;
@@ -148,25 +145,24 @@ html, body {
   text-transform: uppercase;
 }
 
-/* Sleek Dark-Acrylic Monopoly Plus Top-Right Utility Controls */
 .mp-toolbar {
   pointer-events: auto;
   display: flex;
   align-items: center;
   gap: 4px;
-  background: var(--mp-acrylic);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1.5px solid rgba(255, 255, 255, 0.58);
-  border-radius: 8px;
+  background: var(--mp-glass-hud);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 255, 255, 0.68);
+  border-radius: 7px;
   padding: 4px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 .mp-seg-group {
   display: flex;
   align-items: center;
-  background: rgba(0, 0, 0, 0.34);
-  border-radius: 6px;
+  background: rgba(12, 22, 32, 0.34);
+  border-radius: 5px;
   padding: 2px;
   gap: 2px;
 }
@@ -174,48 +170,49 @@ html, body {
   appearance: none;
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.82);
+  color: rgba(255, 255, 255, 0.88);
   font-family: var(--font-ui);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   padding: 5px 9px;
-  border-radius: 5px;
+  border-radius: 4px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: background 0.14s ease, color 0.14s ease;
+  transition: background 0.18s ease, color 0.18s ease;
   white-space: nowrap;
 }
-.mp-tool-btn:hover { background: rgba(255, 255, 255, 0.14); color: #ffffff; }
+.mp-tool-btn:hover { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
 .mp-tool-btn.active {
-  background: linear-gradient(180deg, #2ca15f 0%, #197441 100%);
+  background: var(--turn-color);
   color: #ffffff;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 1px 4px rgba(0,0,0,0.35);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.42), 0 1px 4px rgba(0,0,0,0.3);
+  transition: background 0.4s ease;
 }
 .mp-tool-icon {
   padding: 5px 7px;
-  background: rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
-  border-radius: 5px;
+  border-radius: 4px;
 }
-.mp-tool-icon:hover { background: rgba(255, 255, 255, 0.22); }
+.mp-tool-icon:hover { background: rgba(255, 255, 255, 0.26); }
 .mp-tool-new {
-  background: linear-gradient(180deg, #eb262d 0%, #b9141a 100%);
+  background: rgba(255, 255, 255, 0.20);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  border-radius: 4px;
   padding: 5px 10px;
 }
-.mp-tool-new:hover { filter: brightness(1.1); color: #ffffff; }
-.mp-tool-sep { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.2); margin: 0 2px; }
+.mp-tool-new:hover { background: rgba(255, 255, 255, 0.32); }
+.mp-tool-sep { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.28); margin: 0 2px; }
 
-/* Theme Popover (Acrylic Console Style) */
+/* Theme Popover */
 .mp-theme-wrap { position: relative; }
 .mp-theme-trigger {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
-  border-radius: 5px;
+  border-radius: 4px;
   padding: 5px 9px;
 }
 .mp-theme-dot {
@@ -223,19 +220,19 @@ html, body {
   height: 9px;
   border-radius: 999px;
   display: inline-block;
-  border: 1.5px solid rgba(255,255,255,0.8);
+  border: 1.5px solid rgba(255,255,255,0.85);
 }
 .mp-popover {
   position: absolute;
   right: 0;
   top: calc(100% + 8px);
   width: 210px;
-  background: var(--mp-acrylic-deep);
-  backdrop-filter: blur(10px);
+  background: var(--mp-glass-panel);
+  backdrop-filter: blur(12px);
   border: 2px solid var(--mp-rim);
-  border-radius: 9px;
+  border-radius: 8px;
   padding: 6px;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.58);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -245,7 +242,7 @@ html, body {
   appearance: none;
   border: 1.5px solid transparent;
   background: transparent;
-  border-radius: 6px;
+  border-radius: 5px;
   padding: 5px 7px;
   display: flex;
   align-items: center;
@@ -258,23 +255,19 @@ html, body {
   color: #ffffff;
   transition: all 0.14s ease;
 }
-.mp-pop-item:hover { background: rgba(255, 255, 255, 0.12); }
+.mp-pop-item:hover { background: rgba(255, 255, 255, 0.14); }
 .mp-pop-item.active {
-  background: rgba(41, 155, 91, 0.35);
-  border-color: #4ade80;
-  color: #fef08a;
+  background: color-mix(in srgb, var(--turn-color) 42%, transparent);
+  border-color: rgba(255, 255, 255, 0.85);
+  color: #ffffff;
 }
 .mp-pop-thumb {
-  width: 34px;
-  height: 22px;
-  border-radius: 4px;
-  object-fit: cover;
-  border: 1px solid rgba(255,255,255,0.4);
-  flex-shrink: 0;
+  width: 34px; height: 22px; border-radius: 4px; object-fit: cover;
+  border: 1px solid rgba(255,255,255,0.55); flex-shrink: 0;
 }
 
 /* ==========================================================================
-   TOP-CENTER MONOPOLY PLUS BROADCAST RIBBON
+   TOP-CENTER MONOPOLY PLUS STATUS RIBBON (DYNAMIC TURN COLOR ACCENT)
    ========================================================================== */
 .mp-broadcast-wrap {
   position: fixed;
@@ -291,61 +284,62 @@ html, body {
 }
 @media (max-width: 1360px) {
   .mp-broadcast-wrap {
-    top: 58px;
+    top: 56px;
     width: min(460px, 92vw);
   }
 }
 .mp-broadcast {
-  background: var(--mp-acrylic);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--turn-color) 32%, rgba(22, 34, 46, 0.72)) 0%,
+    rgba(18, 30, 42, 0.72) 100%
+  );
   backdrop-filter: blur(8px);
   color: #ffffff;
-  border: 1.5px solid rgba(255, 255, 255, 0.65);
-  border-radius: 6px;
+  border: 1.5px solid rgba(255, 255, 255, 0.78);
+  border-radius: 5px;
   padding: 5px 14px;
   font-size: 12px;
   font-weight: 700;
   text-align: center;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
   max-width: 100%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: background 0.45s ease;
 }
-.mp-sub-pills {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
+.mp-sub-pills { display: flex; align-items: center; gap: 6px; }
 .mp-dice-pill {
-  background: var(--mp-acrylic);
-  border: 1.5px solid rgba(255, 255, 255, 0.58);
-  border-radius: 6px;
+  background: var(--mp-glass-hud);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  border-radius: 5px;
   padding: 2px 9px 2px 5px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-  font-size: 11px;
-  font-weight: 800;
-  color: #ffffff;
+  display: inline-flex; align-items: center; gap: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  font-size: 11px; font-weight: 800; color: #ffffff;
 }
 .mp-pot-pill {
-  background: linear-gradient(180deg, var(--mp-green-top) 0%, var(--mp-green-bot) 100%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--turn-color) 78%, #ffffff) 0%,
+    var(--turn-color) 100%
+  );
   color: #ffffff;
-  border: 1.5px solid rgba(255, 255, 255, 0.72);
-  border-radius: 6px;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  border-radius: 5px;
   padding: 3px 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  font-weight: 800;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  transition: background 0.45s ease;
 }
 
 /* ==========================================================================
-   ICONIC MONOPOLY PLUS HORIZONTAL BOTTOM PLAYER CARDS + GREEN CONSOLE BAR
+   LITERAL 1:1 MONOPOLY PLUS BOTTOM PLAYER CARDS + DYNAMIC TURN-COLOR RIBBON
    ========================================================================== */
 .mp-bottom-dock {
   position: fixed;
@@ -363,34 +357,21 @@ html, body {
 .mp-context-bar {
   pointer-events: auto;
   margin-bottom: 8px;
-  background: var(--mp-acrylic-deep);
-  border: 2px solid #fb923c;
-  border-radius: 8px;
+  background: var(--mp-glass-panel);
+  backdrop-filter: blur(10px);
+  border: 2px solid var(--mp-rim);
+  border-radius: 7px;
   padding: 6px 12px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
-.mp-context-bar.debt {
-  border-color: #ef4444;
-  background: rgba(45, 10, 14, 0.92);
-}
-.mp-context-txt {
-  font-size: 12px;
-  font-weight: 800;
-  color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
+.mp-context-bar.debt { border-color: #fca5a5; background: rgba(110, 22, 28, 0.86); }
+.mp-context-txt { font-size: 12px; font-weight: 800; color: #ffffff; display: inline-flex; align-items: center; gap: 6px; }
 
 .mp-plus-players-row {
   pointer-events: none;
   width: 100%;
-  max-width: 820px;
+  max-width: 800px;
   padding: 0 10px;
   display: flex;
   align-items: flex-end;
@@ -398,157 +379,116 @@ html, body {
   gap: 6px;
 }
 
+/* Exact translucent Monopoly Plus acrylic player cards (Mark, Nico, Jen, Thomas) */
 .mp-plus-card {
   pointer-events: auto;
   position: relative;
   flex: 1 1 0;
   max-width: 174px;
   min-width: 0;
-  border: 2px solid rgba(255, 255, 255, 0.88);
+  border: 2px solid rgba(255, 255, 255, 0.86);
   border-bottom: none;
-  border-radius: 7px 7px 0 0;
+  border-radius: 6px 6px 0 0;
   overflow: hidden;
-  background: rgba(10, 20, 28, 0.78);
-  box-shadow: 0 -2px 14px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  background: rgba(18, 30, 38, 0.56);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow:
+    0 -2px 12px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    inset 1px 0 0 rgba(255, 255, 255, 0.35),
+    inset -1px 0 0 rgba(255, 255, 255, 0.35);
   cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.16s ease;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, filter 0.15s ease;
 }
-.mp-plus-card:hover { filter: brightness(1.08); }
+.mp-plus-card:hover { filter: brightness(1.07); }
 .mp-plus-card.is-active {
   border-color: #ffffff;
   z-index: 3;
   box-shadow:
-    0 -6px 24px rgba(0, 0, 0, 0.55),
-    0 0 18px color-mix(in srgb, var(--p-color) 68%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    0 -6px 22px rgba(0, 0, 0, 0.44),
+    0 0 16px color-mix(in srgb, var(--p-color) 62%, transparent),
+    inset 0 1px 0 #ffffff;
 }
-.mp-plus-card.is-bankrupt {
-  opacity: 0.45;
-  filter: grayscale(0.85);
-}
+.mp-plus-card.is-bankrupt { opacity: 0.45; filter: grayscale(0.85); }
 
+/* Active Player Top Bright Dice Banner (exact vivid top glow from Mark's card!) */
 .mp-plus-turn-bar {
   height: 27px;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--p-color) 60%, #ffffff) 0%,
-    var(--p-color) 52%,
-    color-mix(in srgb, var(--p-color) 85%, #000000) 100%
+    color-mix(in srgb, var(--p-color) 52%, #ffffff) 0%,
+    color-mix(in srgb, var(--p-color) 92%, #00ff44) 38%,
+    var(--p-color) 100%
   );
-  border-bottom: 1.5px solid rgba(255, 255, 255, 0.58);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.4);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.65);
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.42);
 }
-.mp-dual-dice {
-  height: 21px;
-  width: auto;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.42));
-}
+.mp-dual-dice { height: 21px; width: auto; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.36)); }
 .mp-plus-turn-jail {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #ffffff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;
+  color: #ffffff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
+/* Soft Glossy Translucent Name Strip (matching Nico/Mark/Jen/Thomas) */
 .mp-plus-name-bar {
   padding: 4px 7px 3px;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--p-color) 74%, #ffffff) 0%,
-    color-mix(in srgb, var(--p-color) 92%, #000000) 100%
+    color-mix(in srgb, var(--p-color) 66%, rgba(255, 255, 255, 0.85)) 0%,
+    color-mix(in srgb, var(--p-color) 86%, rgba(20, 34, 44, 0.35)) 100%
   );
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.24);
+  display: flex; align-items: center; gap: 5px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
 }
 .mp-plus-token {
-  width: 19px;
-  height: 19px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-  flex-shrink: 0;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+  width: 19px; height: 19px; display: inline-flex; align-items: center; justify-content: center;
+  color: #ffffff; flex-shrink: 0; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
 }
 .mp-plus-token svg { width: 17px; height: 17px; }
 .mp-plus-name {
-  flex: 1;
-  min-width: 0;
-  font-size: 13px;
-  font-weight: 800;
-  color: #ffffff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: 1; min-width: 0; font-size: 13px; font-weight: 700; color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .mp-plus-mini-tag {
-  font-size: 8px;
-  font-weight: 900;
-  padding: 1px 4px;
-  border-radius: 3px;
-  background: rgba(0, 0, 0, 0.36);
-  color: #ffffff;
-  text-transform: uppercase;
-  flex-shrink: 0;
+  font-size: 8px; font-weight: 900; padding: 1px 4px; border-radius: 3px;
+  background: rgba(0, 0, 0, 0.32); color: #ffffff; text-transform: uppercase; flex-shrink: 0;
 }
 .mp-plus-mini-tag.jail { background: #ea580c; }
 
+/* Tinted Translucent Cash Strip (M + Cash + 2 Jail Card Slots) */
 .mp-plus-cash-bar {
   padding: 3px 7px 4px;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--p-color) 52%, #08151d) 0%,
-    color-mix(in srgb, var(--p-color) 40%, #061118) 100%
-  );
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  background: color-mix(in srgb, var(--p-color) 54%, rgba(16, 28, 38, 0.72));
+  display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
 }
 .mp-plus-money {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: #ffffff;
-  font-family: var(--font-ui);
-  font-size: 14px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+  display: inline-flex; align-items: center; gap: 4px;
+  color: #ffffff; font-family: var(--font-ui); font-size: 14px; font-weight: 700;
+  font-variant-numeric: tabular-nums; line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
 }
 .mp-plus-card.is-active .mp-plus-money {
   color: var(--mp-gold);
   font-size: 16.5px;
-  text-shadow: 0 0 8px rgba(250, 204, 21, 0.55), 0 1px 2px rgba(0, 0, 0, 0.75);
+  font-weight: 800;
+  text-shadow: 0 0 8px rgba(250, 204, 21, 0.55), 0 1px 2px rgba(0, 0, 0, 0.65);
 }
 .mp-m-ico { width: 15px; height: 12px; flex-shrink: 0; }
 .mp-plus-card.is-active .mp-m-ico { width: 17px; height: 14px; }
 
 .mp-plus-jail-slots { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
-.mp-jail-slot-svg { width: 15px; height: 10px; color: rgba(255, 255, 255, 0.22); }
-.mp-jail-slot-svg.owned { color: #ffffff; filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.8)); }
+.mp-jail-slot-svg { width: 15px; height: 10px; color: rgba(255, 255, 255, 0.26); }
+.mp-jail-slot-svg.owned { color: #ffffff; filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.85)); }
 
+/* Frosted Translucent 10-Column Mini Property Grid */
 .mp-plus-grid {
   padding: 5px 5px 5px;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--p-color) 28%, rgba(6, 17, 24, 0.86)) 0%,
-    rgba(6, 15, 22, 0.92) 100%
-  );
+  background: color-mix(in srgb, var(--p-color) 32%, rgba(16, 30, 38, 0.72));
   display: grid;
   grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: 2.5px;
@@ -558,143 +498,131 @@ html, body {
 .mp-plus-card.is-active .mp-plus-grid { min-height: 46px; padding: 6px 5px 6px; }
 .mp-plus-col { display: flex; flex-direction: column-reverse; gap: 2px; align-items: stretch; }
 .mp-plus-deed {
-  position: relative;
-  height: 9.5px;
-  border-radius: 1.5px;
-  background: rgba(0, 0, 0, 0.42);
-  border: 0.5px solid rgba(255, 255, 255, 0.08);
-  padding: 0;
-  appearance: none;
+  position: relative; height: 9.5px; border-radius: 1.5px;
+  background: rgba(8, 18, 26, 0.44);
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  padding: 0; appearance: none;
 }
 .mp-plus-card.is-active .mp-plus-deed { height: 11px; }
 .mp-plus-deed.owned {
-  background: #f8fafc;
-  border: 0.5px solid rgba(15, 23, 42, 0.65);
+  background: #ffffff;
+  border: 0.5px solid rgba(15, 23, 42, 0.58);
   border-top: 3.5px solid var(--g-color);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
   cursor: pointer;
 }
 .mp-plus-deed.owned:hover { transform: scale(1.28); z-index: 5; }
 .mp-plus-deed.mortgaged { opacity: 0.45; background: #cbd5e1; }
 .mp-plus-deed.has-houses::after,
 .mp-plus-deed.has-hotel::after {
-  content: '';
-  position: absolute;
-  top: -5px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 5px;
-  height: 3.5px;
-  border-radius: 1px;
-  border: 0.5px solid #ffffff;
+  content: ''; position: absolute; top: -5px; left: 50%; transform: translateX(-50%);
+  width: 5px; height: 3.5px; border-radius: 1px; border: 0.5px solid #ffffff;
 }
 .mp-plus-deed.has-houses::after { background: #22c55e; }
 .mp-plus-deed.has-hotel::after { background: #ef4444; }
 
-/* SIGNATURE MONOPOLY PLUS GREEN CONSOLE BOTTOM BAR WITH EMBEDDED PROMPTS */
+/* ==========================================================================
+   DYNAMIC MONOPOLY PLUS BOTTOM RIBBON — CHANGES COLOR WITH ACTIVE PLAYER!!
+   (Smooth satin gradient in --turn-color, clean white console prompts!)
+   ========================================================================== */
 .mp-plus-footer-bar {
   pointer-events: auto;
   width: 100%;
-  background: linear-gradient(180deg, var(--mp-green-top) 0%, var(--mp-green-mid) 52%, var(--mp-green-bot) 100%);
-  border-top: 2px solid rgba(255, 255, 255, 0.72);
-  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--turn-color) 86%, #ffffff) 0%,
+    var(--turn-color) 42%,
+    color-mix(in srgb, var(--turn-color) 82%, #000000) 100%
+  );
+  border-top: 2px solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.4);
   padding: 5px 14px 6px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
+  transition: background 0.45s ease;
 }
 
-/* Console Action Prompt Buttons directly styled for the Monopoly Plus Green Bar */
+/* Clean Minimal Ubisoft Monopoly Plus Console Prompts Directly on the Turn Ribbon */
 .mp-console-prompt {
   appearance: none;
-  border: 1.5px solid rgba(255, 255, 255, 0.38);
-  background: rgba(6, 26, 16, 0.36);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  background: rgba(0, 0, 0, 0.16);
   color: #ffffff;
   font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  padding: 5px 13px 5px 7px;
+  padding: 4px 13px 4px 6px;
   border-radius: 999px;
   cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 6px rgba(0, 0, 0, 0.24);
-  transition: transform 0.1s ease, background 0.14s ease, border-color 0.14s ease;
+  display: inline-flex; align-items: center; gap: 7px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
   white-space: nowrap;
 }
 .mp-console-prompt:hover:not(:disabled) {
-  background: rgba(6, 26, 16, 0.56);
-  border-color: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.22);
+  border-color: #ffffff;
 }
 .mp-console-prompt:active:not(:disabled) { transform: scale(0.97); }
 .mp-console-prompt:disabled { opacity: 0.42; cursor: not-allowed; }
 
-.mp-console-prompt.primary {
-  background: linear-gradient(180deg, #ee2a31 0%, #bf151b 100%);
-  border-color: rgba(255, 255, 255, 0.88);
-  padding: 5px 16px 5px 7px;
-  box-shadow: 0 0 14px rgba(238, 42, 49, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-}
-.mp-console-prompt.primary:hover:not(:disabled) { filter: brightness(1.08); }
+/* Primary action (Roll / End Turn) uses crisp white frosted Monopoly Plus highlight (NO clashing red!) */
+.mp-console-prompt.primary,
 .mp-console-prompt.endturn {
-  background: linear-gradient(180deg, #f5b31a 0%, #d48c06 100%);
-  border-color: #fef08a;
-  color: #1f1400;
+  background: rgba(255, 255, 255, 0.94);
+  border-color: #ffffff;
+  color: var(--mp-ink);
   text-shadow: none;
-  padding: 5px 16px 5px 7px;
+  padding: 4px 16px 4px 6px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
+}
+.mp-console-prompt.primary:hover:not(:disabled),
+.mp-console-prompt.endturn:hover:not(:disabled) {
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+.mp-console-prompt.primary .mp-prompt-orb {
+  background: var(--turn-color);
+  border-color: var(--turn-color);
+  color: #ffffff;
+  transition: background 0.4s ease, border-color 0.4s ease;
+}
+.mp-console-prompt.endturn .mp-prompt-orb {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #ffffff;
 }
 
 .mp-prompt-orb {
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.2);
-  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  width: 22px; height: 22px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, 0.24);
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
   color: #ffffff;
   flex-shrink: 0;
 }
 .mp-prompt-orb svg { width: 13px; height: 13px; }
-.mp-console-prompt.endturn .mp-prompt-orb {
-  background: rgba(0, 0, 0, 0.16);
-  border-color: rgba(31, 20, 0, 0.35);
-  color: #1f1400;
-}
 .mp-count-pill {
-  background: rgba(255, 255, 255, 0.22);
-  color: #fef08a;
-  font-size: 10.5px;
-  font-weight: 900;
-  padding: 1px 6px;
-  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.24);
+  color: #ffffff;
+  font-size: 10.5px; font-weight: 900; padding: 1px 6px; border-radius: 999px;
 }
 
 /* ==========================================================================
-   GENERAL MONOPOLY PLUS CONSOLE BUTTONS (USED IN MODALS)
+   MODAL BUTTONS (DYNAMIC TURN COLOR + CLEAN WHITE MONOPOLY PLUS CONTROLS)
    ========================================================================== */
 .mp-btn {
   appearance: none;
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  border: 1.5px solid rgba(255, 255, 255, 0.48);
   font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 9px 15px;
-  border-radius: 7px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
+  font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 9px 15px; border-radius: 6px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   transition: transform 0.1s ease, filter 0.14s ease, background 0.14s ease;
   white-space: nowrap;
 }
@@ -702,51 +630,50 @@ html, body {
 .mp-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .mp-btn-green {
-  background: linear-gradient(180deg, #27a75d 0%, #15773f 100%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--turn-color) 78%, #ffffff) 0%,
+    var(--turn-color) 50%,
+    color-mix(in srgb, var(--turn-color) 80%, #000000) 100%
+  );
   color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.65);
-  box-shadow: 0 3px 0 #0c4b27, inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  border-color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition: background 0.4s ease;
 }
 .mp-btn-green:hover:not(:disabled) { filter: brightness(1.08); }
 
 .mp-btn-gold {
   background: linear-gradient(180deg, #facc15 0%, #ca8a04 100%);
-  color: #1f1400;
-  border-color: #fef08a;
-  box-shadow: 0 3px 0 #854d0e;
+  color: #1f1400; border-color: #fef08a;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.26);
 }
 .mp-btn-gold:hover:not(:disabled) { filter: brightness(1.06); }
 
 .mp-btn-ivory {
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.45);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
-}
-.mp-btn-ivory:hover:not(:disabled) { background: rgba(255, 255, 255, 0.24); }
-
-.mp-btn-danger {
-  background: linear-gradient(180deg, #e5252c 0%, #b31218 100%);
+  background: rgba(255, 255, 255, 0.18);
   color: #ffffff;
   border-color: rgba(255, 255, 255, 0.55);
-  box-shadow: 0 3px 0 #7a0c10;
 }
-.mp-btn-sm { padding: 6px 11px; font-size: 11px; border-radius: 6px; }
+.mp-btn-ivory:hover:not(:disabled) { background: rgba(255, 255, 255, 0.28); }
+
+.mp-btn-danger {
+  background: linear-gradient(180deg, #e0444a 0%, #b52026 100%);
+  color: #ffffff; border-color: rgba(255, 255, 255, 0.65);
+}
+.mp-btn-sm { padding: 6px 11px; font-size: 11px; border-radius: 5px; }
 
 /* ==========================================================================
-   MONOPOLY PLUS ACRYLIC CONSOLE MODALS (UNIFIED WITH BOTTOM PLAYER CARDS!)
+   MONOPOLY PLUS FROSTED TRANSLUCENT MODALS (DYNAMIC TURN COLOR HEADERS!)
    ========================================================================== */
 .mp-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(4, 10, 18, 0.62);
+  position: fixed; inset: 0;
+  background: rgba(10, 20, 30, 0.48);
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 60;
-  padding: 14px;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 60; padding: 14px;
   animation: mpFadeIn 0.16s ease-out;
 }
 @keyframes mpFadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -757,164 +684,94 @@ html, body {
 
 .mp-modal-shell {
   width: 100%;
-  background: var(--mp-acrylic-deep);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--turn-color) 16%, rgba(24, 38, 52, 0.84)) 0%,
+    rgba(18, 30, 42, 0.88) 100%
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 2px solid var(--mp-rim);
-  border-radius: 10px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  border-radius: 8px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.45);
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
+  display: flex; flex-direction: column;
   max-height: 90dvh;
   color: #ffffff;
   animation: mpPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background 0.45s ease;
 }
 .mp-modal-sm { max-width: 390px; }
 .mp-modal-md { max-width: 580px; }
 .mp-modal-lg { max-width: 820px; }
 .mp-modal-xl { max-width: 960px; }
 
+/* Dynamic Turn-Color Header Bar (matches bottom ribbon!) */
 .mp-modal-head {
-  background: linear-gradient(180deg, var(--mp-green-top) 0%, var(--mp-green-mid) 58%, var(--mp-green-bot) 100%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--turn-color) 82%, #ffffff) 0%,
+    var(--turn-color) 52%,
+    color-mix(in srgb, var(--turn-color) 82%, #000000) 100%
+  );
   color: #ffffff;
-  padding: 11px 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  border-bottom: 2px solid rgba(255, 255, 255, 0.55);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  padding: 10px 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  transition: background 0.45s ease;
 }
-.mp-modal-head-red {
-  background: linear-gradient(180deg, #ee2a31 0%, #c0151b 100%);
-  border-bottom: 2px solid rgba(255, 255, 255, 0.65);
+/* Classic Monopoly Red ONLY for the main Lobby Title header */
+#setup-modal .mp-modal-head-red {
+  background: linear-gradient(180deg, #e72930 0%, #bf161d 100%);
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.75);
 }
 .mp-modal-title {
   font-family: var(--font-cond);
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 0;
+  font-size: 20px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.38);
+  display: flex; align-items: center; gap: 9px; margin: 0;
 }
 .mp-close-btn {
-  appearance: none;
-  border: 1.5px solid rgba(255, 255, 255, 0.5);
-  background: rgba(0, 0, 0, 0.24);
-  color: #ffffff;
-  width: 30px;
-  height: 30px;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background 0.14s ease;
+  appearance: none; border: 1.5px solid rgba(255, 255, 255, 0.65);
+  background: rgba(0, 0, 0, 0.22); color: #ffffff;
+  width: 30px; height: 30px; border-radius: 5px;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
 }
-.mp-close-btn:hover { background: rgba(0, 0, 0, 0.45); }
+.mp-close-btn:hover { background: rgba(0, 0, 0, 0.42); }
 
-/* History Slide-Over Drawer (Matching Acrylic Style) */
+/* History Drawer */
 .mp-history-drawer {
-  position: fixed;
-  top: 62px;
-  right: 12px;
-  bottom: 118px;
-  width: min(330px, calc(100vw - 24px));
-  z-index: 45;
-  background: var(--mp-acrylic-deep);
-  backdrop-filter: blur(10px);
-  border: 2px solid var(--mp-rim);
-  border-radius: 10px;
-  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.58);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+  position: fixed; top: 62px; right: 12px; bottom: 118px;
+  width: min(330px, calc(100vw - 24px)); z-index: 45;
+  background: var(--mp-glass-panel); backdrop-filter: blur(12px);
+  border: 2px solid var(--mp-rim); border-radius: 8px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48);
+  display: flex; flex-direction: column; overflow: hidden;
 }
 .mp-drawer-head {
-  background: linear-gradient(180deg, var(--mp-green-top) 0%, var(--mp-green-bot) 100%);
-  color: #ffffff;
-  padding: 10px 14px;
-  border-bottom: 1.5px solid rgba(255, 255, 255, 0.45);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-family: var(--font-cond);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--turn-color) 82%, #ffffff) 0%, var(--turn-color) 100%);
+  color: #ffffff; padding: 9px 14px; border-bottom: 1.5px solid rgba(255, 255, 255, 0.6);
+  display: flex; align-items: center; justify-content: space-between;
+  font-family: var(--font-cond); font-size: 15px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  transition: background 0.45s ease;
 }
-.mp-drawer-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
+.mp-drawer-body { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 7px; }
 
 /* ==========================================================================
-   PHYSICAL PAPER MONOPOLY TITLE DEED (POPS OVER ACRYLIC CONSOLE PROMPT)
+   PHYSICAL PAPER MONOPOLY TITLE DEED
    ========================================================================== */
-.mp-deed-dialog {
-  width: 100%;
-  max-width: 356px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  animation: mpPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-}
+.mp-deed-dialog { width: 100%; max-width: 356px; display: flex; flex-direction: column; gap: 10px; animation: mpPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
 .mp-title-deed {
-  background: #ffffff;
-  border-radius: 9px;
-  padding: 9px;
-  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.62);
-  border: 2px solid #e2e8f0;
-  color: var(--mp-ink);
+  background: #ffffff; border-radius: 8px; padding: 9px;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.52); border: 2px solid #ffffff; color: var(--mp-ink);
 }
-.mp-deed-frame {
-  border: 2px solid #1b2430;
-  border-radius: 5px;
-  overflow: hidden;
-  background: #fdfcf8;
-}
-.mp-deed-header {
-  padding: 13px 14px 11px;
-  text-align: center;
-  border-bottom: 2px solid #1b2430;
-}
-.mp-deed-kicker {
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  opacity: 0.9;
-}
-.mp-deed-name {
-  font-family: var(--font-cond);
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  margin-top: 2px;
-  line-height: 1.1;
-}
+.mp-deed-frame { border: 2px solid #1b2430; border-radius: 4px; overflow: hidden; background: #fdfcf8; }
+.mp-deed-header { padding: 13px 14px 11px; text-align: center; border-bottom: 2px solid #1b2430; }
+.mp-deed-kicker { font-size: 9.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.9; }
+.mp-deed-name { font-family: var(--font-cond); font-size: 24px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; margin-top: 2px; line-height: 1.1; }
 .mp-deed-body { padding: 13px 15px; color: var(--mp-ink); }
-.mp-deed-owner-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 11.5px;
-  font-weight: 700;
-  padding-bottom: 8px;
-  margin-bottom: 8px;
-  border-bottom: 1.5px dashed #cbd5e1;
-}
+.mp-deed-owner-row { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 700; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1.5px dashed #cbd5e1; }
 .mp-deed-table { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
 .mp-deed-row { display: flex; align-items: center; justify-content: space-between; padding: 2px 5px; border-radius: 4px; }
 .mp-deed-row.highlight { background: #dcfce7; font-weight: 800; color: #14532d; }
@@ -923,332 +780,179 @@ html, body {
 .mp-deed-foot-meta { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #475569; }
 
 .mp-buy-tray {
-  background: var(--mp-acrylic-deep);
-  border: 2px solid var(--mp-rim);
-  border-radius: 9px;
-  padding: 12px 14px;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  color: #ffffff;
+  background: var(--mp-glass-panel); backdrop-filter: blur(12px);
+  border: 2px solid var(--mp-rim); border-radius: 8px; padding: 12px 14px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+  display: flex; flex-direction: column; gap: 10px; color: #ffffff;
 }
 .mp-buy-price-row { display: flex; align-items: baseline; justify-content: space-between; }
-.mp-buy-price-big {
-  font-family: var(--font-cond);
-  font-size: 26px;
-  font-weight: 700;
-  color: var(--mp-gold);
-}
+.mp-buy-price-big { font-family: var(--font-cond); font-size: 26px; font-weight: 700; color: var(--mp-gold); }
 .mp-buy-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
 
 /* ==========================================================================
-   PHYSICAL CHANCE & CAJA NAZARENA CARDS
+   CHANCE & CAJA NAZARENA CARDS
    ========================================================================== */
-.mp-event-card {
-  width: 100%;
-  max-width: 390px;
-  border-radius: 10px;
-  padding: 9px;
-  border: 2px solid #ffffff;
-  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.62);
-  animation: mpPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-}
+.mp-event-card { width: 100%; max-width: 390px; border-radius: 9px; padding: 9px; border: 2px solid #ffffff; box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55); animation: mpPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
 .mp-event-card.chance { background: linear-gradient(145deg, #fb923c 0%, #ea580c 100%); }
 .mp-event-card.chest { background: linear-gradient(145deg, #fef08a 0%, #eab308 100%); }
-.mp-event-card-inner {
-  border: 2px solid rgba(255, 255, 255, 0.85);
-  border-radius: 6px;
-  padding: 18px 16px 16px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
+.mp-event-card-inner { border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 5px; padding: 18px 16px 16px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .mp-event-card.chest .mp-event-card-inner { border-color: #1e3a8a; }
-.mp-event-emblem {
-  width: 50px; height: 50px; border-radius: 999px;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba(255, 255, 255, 0.22); color: #ffffff;
-}
+.mp-event-emblem { width: 50px; height: 50px; border-radius: 999px; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.22); color: #ffffff; }
 .mp-event-card.chest .mp-event-emblem { background: #1e3a8a; color: #fde047; }
 .mp-event-emblem svg { width: 26px; height: 26px; }
-.mp-event-kicker {
-  font-family: var(--font-cond);
-  font-size: 22px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #ffffff;
-}
+.mp-event-kicker { font-family: var(--font-cond); font-size: 22px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #ffffff; }
 .mp-event-card.chest .mp-event-kicker { color: #1e3a8a; }
-.mp-event-text {
-  background: rgba(255, 255, 255, 0.95);
-  color: var(--mp-ink);
-  border-radius: 7px;
-  padding: 13px 15px;
-  font-size: 13.5px; font-weight: 700; line-height: 1.48;
-  width: 100%;
-  box-shadow: 0 3px 8px rgba(0,0,0,0.16);
-}
+.mp-event-text { background: rgba(255, 255, 255, 0.96); color: var(--mp-ink); border-radius: 6px; padding: 13px 15px; font-size: 13.5px; font-weight: 700; line-height: 1.48; width: 100%; box-shadow: 0 3px 8px rgba(0,0,0,0.16); }
 
 /* ==========================================================================
-   MONOPOLY PLUS SPLIT TRADE TABLE (ACRYLIC DARK-GLASS + PLAYER COLOR HEADERS)
+   MONOPOLY PLUS SPLIT TRADE TABLE (FROSTED PLAYER-COLOR PANELS + DYNAMIC BAR)
    ========================================================================== */
 .mp-trade-partners {
-  padding: 10px 16px;
-  background: rgba(0, 0, 0, 0.34);
-  border-bottom: 1.5px solid rgba(255, 255, 255, 0.18);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  overflow-x: auto;
+  padding: 10px 16px; background: rgba(0, 0, 0, 0.24);
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.22);
+  display: flex; align-items: center; gap: 8px; overflow-x: auto;
 }
-.mp-trade-partner-label {
-  font-size: 10.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em;
-  color: var(--mp-text-dim); white-space: nowrap; margin-right: 4px;
-}
+.mp-trade-partner-label { font-size: 10.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mp-text-dim); white-space: nowrap; margin-right: 4px; }
 .mp-partner-tab {
-  appearance: none;
-  border: 2px solid rgba(255, 255, 255, 0.32);
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 7px;
-  padding: 5px 12px 5px 7px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  color: #ffffff;
-  transition: all 0.14s ease;
-  flex-shrink: 0;
+  appearance: none; border: 2px solid rgba(255, 255, 255, 0.42); background: rgba(255, 255, 255, 0.10);
+  border-radius: 6px; padding: 5px 12px 5px 7px; display: inline-flex; align-items: center; gap: 8px;
+  cursor: pointer; color: #ffffff; transition: all 0.14s ease; flex-shrink: 0;
 }
-.mp-partner-tab:hover { background: rgba(255, 255, 255, 0.16); }
-.mp-partner-tab.active {
-  border-color: var(--mp-gold);
-  background: rgba(250, 204, 21, 0.18);
-  box-shadow: 0 0 12px rgba(250, 204, 21, 0.25);
-}
+.mp-partner-tab:hover { background: rgba(255, 255, 255, 0.2); }
+.mp-partner-tab.active { border-color: #ffffff; background: rgba(255, 255, 255, 0.26); box-shadow: 0 0 12px rgba(255, 255, 255, 0.25); }
 .mp-token-medallion {
-  width: 28px; height: 28px; border-radius: 999px;
-  display: flex; align-items: center; justify-content: center;
-  color: #ffffff; flex-shrink: 0;
-  border: 2px solid #ffffff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  width: 28px; height: 28px; border-radius: 999px; display: flex; align-items: center; justify-content: center;
+  color: #ffffff; flex-shrink: 0; border: 2px solid #ffffff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 .mp-token-medallion svg { width: 15px; height: 15px; }
 .mp-partner-tab-info { text-align: left; }
 .mp-partner-tab-name { font-size: 12px; font-weight: 800; color: #ffffff; }
 .mp-partner-tab-sub { font-size: 10.5px; font-weight: 700; color: var(--mp-gold); }
 
-.mp-trade-grid {
-  padding: 14px 16px;
-  display: grid;
-  grid-template-columns: 1fr 146px 1fr;
-  gap: 12px;
-  overflow-y: auto;
-  flex: 1;
-  min-height: 0;
-}
-@media (max-width: 780px) {
-  .mp-trade-grid { grid-template-columns: 1fr; }
-}
+.mp-trade-grid { padding: 14px 16px; display: grid; grid-template-columns: 1fr 146px 1fr; gap: 12px; overflow-y: auto; flex: 1; min-height: 0; }
+@media (max-width: 780px) { .mp-trade-grid { grid-template-columns: 1fr; } }
 
 .mp-trade-side {
-  background: rgba(6, 15, 22, 0.72);
-  border: 2px solid rgba(255, 255, 255, 0.62);
-  border-radius: 8px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
+  background: rgba(18, 30, 40, 0.62);
+  border: 2px solid rgba(255, 255, 255, 0.78);
+  border-radius: 7px; overflow: hidden; display: flex; flex-direction: column;
 }
 .mp-trade-side-head {
-  padding: 9px 12px;
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  border-bottom: 1.5px solid rgba(255, 255, 255, 0.35);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  padding: 9px 12px; color: #ffffff; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.45);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
 }
-.mp-trade-side-title { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.09em; opacity: 0.9; }
+.mp-trade-side-title { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.09em; opacity: 0.92; }
 .mp-trade-side-player { font-size: 15px; font-weight: 900; }
 .mp-trade-side-cash {
-  background: rgba(0, 0, 0, 0.34);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  padding: 3px 9px;
-  border-radius: 5px;
-  font-family: var(--font-cond);
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--mp-gold);
+  background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.4);
+  padding: 3px 9px; border-radius: 5px; font-family: var(--font-cond); font-size: 17px; font-weight: 700; color: var(--mp-gold);
 }
 .mp-trade-side-body { padding: 11px; display: flex; flex-direction: column; gap: 11px; flex: 1; }
 
 .mp-cash-box {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1.5px solid rgba(255, 255, 255, 0.18);
-  border-radius: 7px;
-  padding: 9px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+  background: rgba(255, 255, 255, 0.08); border: 1.5px solid rgba(255, 255, 255, 0.24);
+  border-radius: 6px; padding: 9px; display: flex; flex-direction: column; gap: 7px;
 }
 .mp-cash-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .mp-cash-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mp-text-dim); }
 .mp-cash-input-wrap {
-  display: inline-flex;
-  align-items: center;
-  background: rgba(0, 0, 0, 0.45);
-  border: 1.5px solid rgba(250, 204, 21, 0.65);
-  border-radius: 5px;
-  padding: 2px 8px;
+  display: inline-flex; align-items: center; background: rgba(0, 0, 0, 0.38);
+  border: 1.5px solid rgba(250, 204, 21, 0.72); border-radius: 5px; padding: 2px 8px;
 }
-.mp-cash-input {
-  width: 68px; border: none; outline: none;
-  font-family: var(--font-cond); font-size: 19px; font-weight: 700;
-  color: var(--mp-gold); text-align: right; background: transparent;
-}
+.mp-cash-input { width: 68px; border: none; outline: none; font-family: var(--font-cond); font-size: 19px; font-weight: 700; color: var(--mp-gold); text-align: right; background: transparent; }
 .mp-cash-euro { font-family: var(--font-cond); font-size: 16px; font-weight: 700; color: var(--mp-gold); margin-left: 3px; }
-.mp-cash-slider { width: 100%; accent-color: #22c55e; cursor: pointer; }
+.mp-cash-slider { width: 100%; accent-color: var(--turn-color); cursor: pointer; }
 .mp-bills-row { display: flex; flex-wrap: wrap; gap: 5px; }
 .mp-bill-btn {
-  appearance: none;
-  border: 1.5px dashed rgba(0, 0, 0, 0.32);
-  border-radius: 5px;
-  padding: 4px 8px;
-  font-size: 11px;
-  font-weight: 900;
-  cursor: pointer;
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  appearance: none; border: 1.5px dashed rgba(0, 0, 0, 0.3); border-radius: 4px;
+  padding: 4px 8px; font-size: 11px; font-weight: 900; cursor: pointer;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.28);
 }
 .mp-bill-btn:hover { filter: brightness(1.06); }
 .mp-bill-10 { background: #fef08a; color: #713f12; }
 .mp-bill-50 { background: #bae6fd; color: #0c4a6e; }
 .mp-bill-100 { background: #bbf7d0; color: #14532d; }
 .mp-bill-500 { background: #fed7aa; color: #7c2d12; }
-.mp-bill-clear { background: rgba(255,255,255,0.18); color: #ffffff; border-color: rgba(255,255,255,0.35); border-style: solid; margin-left: auto; }
+.mp-bill-clear { background: rgba(255,255,255,0.2); color: #ffffff; border-color: rgba(255,255,255,0.45); border-style: solid; margin-left: auto; }
 
-.mp-trade-deeds-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  gap: 7px;
-  max-height: 220px;
-  overflow-y: auto;
-  padding: 2px;
-}
+.mp-trade-deeds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 7px; max-height: 220px; overflow-y: auto; padding: 2px; }
 .mp-mini-deed {
-  position: relative;
-  appearance: none;
-  text-align: left;
-  background: #ffffff;
-  border: 2px solid #cbd5e1;
-  border-radius: 6px;
-  overflow: hidden;
-  cursor: pointer;
-  padding: 0;
+  position: relative; appearance: none; text-align: left; background: #ffffff;
+  border: 2px solid #e2e8f0; border-radius: 5px; overflow: hidden; cursor: pointer; padding: 0;
   transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
 .mp-mini-deed:hover { transform: translateY(-2px); }
-.mp-mini-deed.selected {
-  border-color: #4ade80;
-  box-shadow: 0 0 0 2px #22c55e, 0 6px 14px rgba(34, 197, 94, 0.42);
-  transform: translateY(-2px);
-}
-.mp-mini-deed-bar {
-  height: 19px; padding: 0 6px;
-  display: flex; align-items: center; justify-content: space-between;
-  font-size: 9px; font-weight: 800; text-transform: uppercase;
-}
+.mp-mini-deed.selected { border-color: var(--turn-color); box-shadow: 0 0 0 2px var(--turn-color), 0 6px 14px rgba(0, 0, 0, 0.35); transform: translateY(-2px); }
+.mp-mini-deed-bar { height: 19px; padding: 0 6px; display: flex; align-items: center; justify-content: space-between; font-size: 9px; font-weight: 800; text-transform: uppercase; }
 .mp-mini-deed-body { padding: 6px 7px; }
 .mp-mini-deed-name { font-size: 11px; font-weight: 800; color: var(--mp-ink); line-height: 1.2; min-height: 26px; }
 .mp-mini-deed-price { font-size: 10px; font-weight: 700; color: #475569; margin-top: 3px; display: flex; justify-content: space-between; }
 .mp-mini-deed-check {
-  position: absolute; top: 3px; right: 3px; width: 17px; height: 17px;
-  border-radius: 999px; background: #16a34a; color: #ffffff;
-  display: none; align-items: center; justify-content: center;
-  border: 1.5px solid #ffffff;
+  position: absolute; top: 3px; right: 3px; width: 17px; height: 17px; border-radius: 999px;
+  background: var(--turn-color); color: #ffffff; display: none; align-items: center; justify-content: center; border: 1.5px solid #ffffff;
 }
 .mp-mini-deed.selected .mp-mini-deed-check { display: flex; }
 .mp-mini-deed-check svg { width: 10px; height: 10px; }
-.mp-mort-stamp {
-  display: inline-block; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5;
-  font-size: 8.5px; font-weight: 900; padding: 0 4px; border-radius: 3px; text-transform: uppercase;
-}
+.mp-mort-stamp { display: inline-block; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; font-size: 8.5px; font-weight: 900; padding: 0 4px; border-radius: 3px; text-transform: uppercase; }
 
 .mp-jail-toggle {
-  appearance: none;
-  border: 1.5px dashed #fb923c;
-  background: rgba(234, 88, 12, 0.22);
-  color: #fed7aa;
-  border-radius: 7px;
-  padding: 7px 10px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 11px; font-weight: 800; cursor: pointer;
+  appearance: none; border: 1.5px dashed #fb923c; background: rgba(234, 88, 12, 0.24); color: #fed7aa;
+  border-radius: 6px; padding: 7px 10px; display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 800; cursor: pointer;
 }
-.mp-jail-toggle.selected { border-style: solid; border-color: #4ade80; background: rgba(22, 163, 74, 0.28); color: #dcfce7; }
+.mp-jail-toggle.selected { border-style: solid; border-color: #ffffff; background: color-mix(in srgb, var(--turn-color) 42%, transparent); color: #ffffff; }
 
-.mp-trade-center {
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 10px; text-align: center; padding: 4px 2px;
-}
+.mp-trade-center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 4px 2px; }
 .mp-trade-arrows {
   width: 46px; height: 46px; border-radius: 999px;
-  background: linear-gradient(180deg, var(--mp-green-top) 0%, var(--mp-green-bot) 100%);
-  border: 2px solid #ffffff;
-  color: #ffffff; display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--turn-color) 80%, #ffffff) 0%, var(--turn-color) 100%);
+  border: 2px solid #ffffff; color: #ffffff; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
 .mp-trade-arrows svg { width: 23px; height: 23px; }
 .mp-trade-val-card {
-  width: 100%;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1.5px solid rgba(255, 255, 255, 0.26);
-  border-radius: 8px;
-  padding: 9px 8px;
-  display: flex; flex-direction: column; gap: 6px;
+  width: 100%; background: rgba(255, 255, 255, 0.10); border: 1.5px solid rgba(255, 255, 255, 0.34);
+  border-radius: 7px; padding: 9px 8px; display: flex; flex-direction: column; gap: 6px;
 }
 .mp-trade-val-row { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--mp-text-dim); }
 .mp-trade-val-row b { color: var(--mp-gold); font-weight: 900; }
-.mp-trade-mood { font-size: 11px; font-weight: 800; padding: 6px 7px; border-radius: 6px; line-height: 1.25; }
-.mp-trade-mood.neutral { background: rgba(255,255,255,0.10); color: #cbd5e1; }
-.mp-trade-mood.good { background: rgba(22, 163, 74, 0.34); border: 1px solid #4ade80; color: #dcfce7; }
-.mp-trade-mood.warn { background: rgba(217, 119, 6, 0.32); border: 1px solid #fbbf24; color: #fef3c7; }
-.mp-trade-mood.bad { background: rgba(220, 38, 38, 0.32); border: 1px solid #f87171; color: #fee2e2; }
+.mp-trade-mood { font-size: 11px; font-weight: 800; padding: 6px 7px; border-radius: 5px; line-height: 1.25; }
+.mp-trade-mood.neutral { background: rgba(255,255,255,0.12); color: #e2e8f0; }
+.mp-trade-mood.good { background: rgba(44, 166, 87, 0.38); border: 1px solid #86efac; color: #dcfce7; }
+.mp-trade-mood.warn { background: rgba(217, 119, 6, 0.35); border: 1px solid #fde047; color: #fef3c7; }
+.mp-trade-mood.bad { background: rgba(220, 38, 38, 0.35); border: 1px solid #fca5a5; color: #fee2e2; }
 
 .mp-trade-footer {
   padding: 10px 16px;
-  background: linear-gradient(180deg, var(--mp-green-top) 0%, var(--mp-green-bot) 100%);
-  border-top: 2px solid rgba(255, 255, 255, 0.55);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--turn-color) 84%, #ffffff) 0%,
+    var(--turn-color) 48%,
+    color-mix(in srgb, var(--turn-color) 80%, #000000) 100%
+  );
+  border-top: 2px solid rgba(255, 255, 255, 0.7);
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  transition: background 0.45s ease;
 }
-.mp-trade-error { font-size: 12px; font-weight: 800; color: #fef08a; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+.mp-trade-error { font-size: 12px; font-weight: 800; color: #fef08a; text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
 
 /* ==========================================================================
-   PROPERTIES PORTFOLIO MANAGER (WHITE DEEDS ON DARK MONOPOLY PLUS ACRYLIC)
+   PROPERTIES PORTFOLIO MANAGER
    ========================================================================== */
 .mp-props-bar {
-  padding: 10px 16px;
-  background: rgba(0, 0, 0, 0.34);
-  border-bottom: 1.5px solid rgba(255, 255, 255, 0.16);
+  padding: 10px 16px; background: rgba(0, 0, 0, 0.24); border-bottom: 1.5px solid rgba(255, 255, 255, 0.2);
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
 .mp-props-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
 .mp-prop-group-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
-.mp-prop-group-title {
-  display: inline-flex; align-items: center; gap: 7px;
-  font-size: 11.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: #ffffff;
-}
+.mp-prop-group-title { display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: #ffffff; }
 .mp-prop-group-swatch { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid #ffffff; }
-.mp-monopoly-tag {
-  background: rgba(250, 204, 21, 0.22); color: var(--mp-gold); border: 1px solid var(--mp-gold);
-  font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: 999px; text-transform: uppercase;
-}
+.mp-monopoly-tag { background: rgba(250, 204, 21, 0.24); color: var(--mp-gold); border: 1px solid var(--mp-gold); font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; }
 .mp-props-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 10px; }
 .mp-prop-card {
   position: relative; background: #ffffff; color: var(--mp-ink);
-  border: 2px solid #e2e8f0; border-radius: 8px; overflow: hidden;
-  display: flex; flex-direction: column;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
+  border: 2px solid #ffffff; border-radius: 7px; overflow: hidden;
+  display: flex; flex-direction: column; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
 }
 .mp-prop-card.is-mortgaged { background: #e2e8f0; border-style: dashed; }
 .mp-prop-card-top { padding: 8px 11px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -1261,63 +965,54 @@ html, body {
 .mp-prop-rent-line b { color: var(--mp-ink); }
 .mp-prop-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .mp-prop-actions .full { grid-column: span 2; }
-.mp-prop-card .mp-btn-ivory { background: #eef2f6; color: var(--mp-ink); border-color: #cbd5e1; box-shadow: 0 2px 0 #cbd5e1; }
+.mp-prop-card .mp-btn-ivory { background: #eef2f6; color: var(--mp-ink); border-color: #cbd5e1; }
 
 /* ==========================================================================
-   MONOPOLY PLUS LOBBY (ACRYLIC DARK-GLASS + COLORED PLAYER CARDS)
+   MONOPOLY PLUS LOBBY
    ========================================================================== */
 .mp-lobby-body { padding: 15px 17px 17px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
 .mp-section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .mp-section-label { font-size: 10.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.09em; color: var(--mp-text-dim); }
 
-.mp-count-tabs { display: inline-flex; background: rgba(0, 0, 0, 0.36); border: 1px solid rgba(255,255,255,0.2); border-radius: 7px; padding: 3px; gap: 3px; }
+.mp-count-tabs { display: inline-flex; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255,255,255,0.28); border-radius: 6px; padding: 3px; gap: 3px; }
 .mp-count-tab {
-  appearance: none; border: none; background: transparent; color: rgba(255,255,255,0.75);
-  font-family: var(--font-ui); font-size: 11.5px; font-weight: 800; padding: 5px 12px; border-radius: 5px; cursor: pointer;
+  appearance: none; border: none; background: transparent; color: rgba(255,255,255,0.8);
+  font-family: var(--font-ui); font-size: 11.5px; font-weight: 800; padding: 5px 12px; border-radius: 4px; cursor: pointer;
 }
-.mp-count-tab.active {
-  background: linear-gradient(180deg, #ee2a31 0%, #c0151b 100%);
-  color: #ffffff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-}
+.mp-count-tab.active { background: #ffffff; color: var(--mp-ink); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
 
 .mp-lobby-players { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 @media (max-width: 560px) { .mp-lobby-players { grid-template-columns: 1fr; } }
 .mp-lobby-slot {
-  background: rgba(255, 255, 255, 0.07);
-  border: 1.5px solid rgba(255, 255, 255, 0.28);
-  border-radius: 8px;
-  padding: 9px 10px;
-  display: flex; flex-direction: column; gap: 8px;
+  background: rgba(255, 255, 255, 0.09); border: 1.5px solid rgba(255, 255, 255, 0.35);
+  border-radius: 7px; padding: 9px 10px; display: flex; flex-direction: column; gap: 8px;
 }
 .mp-lobby-slot-top { display: flex; align-items: center; gap: 7px; }
 .mp-lobby-name {
-  flex: 1; min-width: 0; border: 1.5px solid rgba(255,255,255,0.24); background: rgba(0,0,0,0.38);
-  border-radius: 6px; padding: 6px 9px; font-family: var(--font-ui); font-size: 12.5px; font-weight: 800; color: #ffffff; outline: none;
+  flex: 1; min-width: 0; border: 1.5px solid rgba(255,255,255,0.3); background: rgba(0,0,0,0.32);
+  border-radius: 5px; padding: 6px 9px; font-family: var(--font-ui); font-size: 12.5px; font-weight: 800; color: #ffffff; outline: none;
 }
-.mp-lobby-name:focus { border-color: var(--mp-gold); background: rgba(0,0,0,0.58); }
+.mp-lobby-name:focus { border-color: #ffffff; background: rgba(0,0,0,0.48); }
 
 .mp-role-pill {
-  appearance: none; border: 1.5px solid rgba(255,255,255,0.32); background: rgba(255,255,255,0.12); color: #e2e8f0;
-  border-radius: 6px; padding: 6px 9px; font-family: var(--font-ui); font-size: 10px; font-weight: 900; text-transform: uppercase; cursor: pointer; flex-shrink: 0;
+  appearance: none; border: 1.5px solid rgba(255,255,255,0.38); background: rgba(255,255,255,0.14); color: #ffffff;
+  border-radius: 5px; padding: 6px 9px; font-family: var(--font-ui); font-size: 10px; font-weight: 900; text-transform: uppercase; cursor: pointer; flex-shrink: 0;
 }
-.mp-role-pill.human { background: rgba(22, 163, 74, 0.35); border-color: #4ade80; color: #dcfce7; }
+.mp-role-pill.human { background: rgba(44, 166, 87, 0.45); border-color: #86efac; color: #ffffff; }
 
 .mp-token-picker { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .mp-token-opt {
   appearance: none; width: 31px; height: 31px; border-radius: 999px; border: 2px solid transparent;
   display: inline-flex; align-items: center; justify-content: center; color: #ffffff; cursor: pointer;
-  opacity: 0.42; transform: scale(0.92); transition: all 0.14s ease;
+  opacity: 0.44; transform: scale(0.92); transition: all 0.14s ease;
 }
 .mp-token-opt svg { width: 16px; height: 16px; }
-.mp-token-opt:hover { opacity: 0.85; transform: scale(1); }
-.mp-token-opt.active { opacity: 1; transform: scale(1.08); border-color: #ffffff; box-shadow: 0 0 10px rgba(255,255,255,0.5); }
+.mp-token-opt:hover { opacity: 0.88; transform: scale(1); }
+.mp-token-opt.active { opacity: 1; transform: scale(1.08); border-color: #ffffff; box-shadow: 0 0 10px rgba(255,255,255,0.55); }
 
 .mp-rules-box {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1.5px solid rgba(255, 255, 255, 0.22);
-  border-radius: 8px;
-  padding: 11px 13px;
-  display: flex; flex-direction: column; gap: 10px;
+  background: rgba(255, 255, 255, 0.08); border: 1.5px solid rgba(255, 255, 255, 0.28);
+  border-radius: 7px; padding: 11px 13px; display: flex; flex-direction: column; gap: 10px;
 }
 .mp-rule-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .mp-rule-title { font-size: 12.5px; font-weight: 800; color: #ffffff; }
@@ -1325,162 +1020,112 @@ html, body {
 
 .mp-switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
 .mp-switch input { opacity: 0; width: 0; height: 0; }
-.mp-switch-slider {
-  position: absolute; inset: 0; background: rgba(255,255,255,0.22); border-radius: 999px; cursor: pointer; transition: background 0.18s ease;
-}
-.mp-switch-slider::before {
-  content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 999px; background: #ffffff; transition: transform 0.18s ease;
-}
-.mp-switch input:checked + .mp-switch-slider { background: #22c55e; }
+.mp-switch-slider { position: absolute; inset: 0; background: rgba(255,255,255,0.26); border-radius: 999px; cursor: pointer; transition: background 0.18s ease; }
+.mp-switch-slider::before { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 999px; background: #ffffff; transition: transform 0.18s ease; }
+.mp-switch input:checked + .mp-switch-slider { background: #2ca657; }
 .mp-switch input:checked + .mp-switch-slider::before { transform: translateX(20px); }
 
 .mp-bg-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
 @media (max-width: 520px) { .mp-bg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .mp-bg-card {
-  position: relative; appearance: none; border: 2px solid rgba(255,255,255,0.28); border-radius: 7px;
+  position: relative; appearance: none; border: 2px solid rgba(255,255,255,0.34); border-radius: 6px;
   overflow: hidden; padding: 0; height: 60px; cursor: pointer; background: #0f172a; transition: all 0.14s ease;
 }
 .mp-bg-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .mp-bg-card span {
   position: absolute; inset: auto 0 0 0;
-  background: linear-gradient(180deg, transparent 0%, rgba(6, 12, 22, 0.9) 100%);
+  background: linear-gradient(180deg, transparent 0%, rgba(8, 16, 26, 0.88) 100%);
   color: #ffffff; font-family: var(--font-ui); font-size: 10px; font-weight: 800; padding: 12px 5px 4px; text-align: center;
 }
-.mp-bg-card.active { border-color: var(--mp-gold); box-shadow: 0 0 12px rgba(250, 204, 21, 0.45); transform: translateY(-2px); }
+.mp-bg-card.active { border-color: #ffffff; box-shadow: 0 0 12px rgba(255, 255, 255, 0.5); transform: translateY(-2px); }
 
 /* ==========================================================================
-   MONOPOLY PLUS ESTADO DE LA PARTIDA MODAL (UNIFIED ACRYLIC GLASS!)
+   ESTADO DE LA PARTIDA MODAL (FROSTED MONOPOLY PLUS CARDS)
    ========================================================================== */
-.mp-overview-tabs { display: flex; align-items: center; gap: 5px; background: rgba(0, 0, 0, 0.28); padding: 3px; border-radius: 7px; }
+.mp-overview-tabs { display: flex; align-items: center; gap: 5px; background: rgba(0, 0, 0, 0.22); padding: 3px; border-radius: 6px; }
 .mp-ov-tab {
-  appearance: none; border: none; background: transparent; color: rgba(255,255,255,0.78);
+  appearance: none; border: none; background: transparent; color: rgba(255,255,255,0.85);
   font-family: var(--font-ui); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
-  padding: 6px 12px; border-radius: 5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
 }
 .mp-ov-tab.active { background: #ffffff; color: var(--mp-ink); }
-.mp-ov-tab-badge { background: var(--mp-red); color: #ffffff; font-size: 10px; font-weight: 900; padding: 1px 6px; border-radius: 999px; }
+.mp-ov-tab-badge { background: rgba(0, 0, 0, 0.28); color: #ffffff; font-size: 10px; font-weight: 900; padding: 1px 6px; border-radius: 999px; }
+.mp-ov-tab.active .mp-ov-tab-badge { background: var(--turn-color); color: #ffffff; }
 
 .mp-ov-body { padding: 14px 16px; overflow-y: auto; flex: 1; min-height: 0; }
 .mp-ov-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
 
 .mp-hero-card {
-  position: relative;
-  background: rgba(6, 15, 22, 0.80);
-  border: 2px solid rgba(255, 255, 255, 0.72);
-  border-radius: 9px;
-  overflow: hidden;
-  display: flex; flex-direction: column;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  position: relative; background: rgba(16, 28, 38, 0.68);
+  border: 2px solid rgba(255, 255, 255, 0.78); border-radius: 8px;
+  overflow: hidden; display: flex; flex-direction: column;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36);
 }
-.mp-hero-card.is-active {
-  border-color: var(--mp-gold);
-  box-shadow: 0 0 18px rgba(250, 204, 21, 0.3), 0 12px 28px rgba(0, 0, 0, 0.55);
-}
+.mp-hero-card.is-active { border-color: #ffffff; box-shadow: 0 0 18px color-mix(in srgb, var(--turn-color) 55%, transparent), 0 12px 28px rgba(0, 0, 0, 0.48); }
 .mp-hero-card.is-bankrupt { opacity: 0.48; filter: grayscale(0.85); }
 
 .mp-hero-banner {
   position: relative; min-height: 76px; padding: 11px 13px; color: #ffffff;
   display: flex; align-items: center; gap: 11px; overflow: hidden;
-  border-bottom: 1.5px solid rgba(255, 255, 255, 0.38);
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.45);
 }
-.mp-hero-banner::before {
-  content: ''; position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(0,0,0,0.16) 100%);
-  pointer-events: none;
-}
-.mp-hero-coin {
-  position: relative; z-index: 1; width: 42px; height: 42px; border-radius: 999px;
-  background: rgba(0, 0, 0, 0.24); border: 2px solid #ffffff;
-  display: flex; align-items: center; justify-content: center; color: #ffffff; flex-shrink: 0;
-}
+.mp-hero-banner::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,0.24) 0%, rgba(0,0,0,0.14) 100%); pointer-events: none; }
+.mp-hero-coin { position: relative; z-index: 1; width: 42px; height: 42px; border-radius: 999px; background: rgba(0, 0, 0, 0.22); border: 2px solid #ffffff; display: flex; align-items: center; justify-content: center; color: #ffffff; flex-shrink: 0; }
 .mp-hero-coin svg { width: 22px; height: 22px; }
 .mp-hero-id { position: relative; z-index: 1; flex: 1; min-width: 0; }
-.mp-hero-name {
-  font-family: var(--font-cond); font-size: 20px; font-weight: 700; letter-spacing: 0.03em; line-height: 1.05;
-  text-shadow: 0 1px 3px rgba(0,0,0,0.45); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
+.mp-hero-name { font-family: var(--font-cond); font-size: 20px; font-weight: 700; letter-spacing: 0.03em; line-height: 1.05; text-shadow: 0 1px 3px rgba(0,0,0,0.4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mp-hero-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
-.mp-hero-tag {
-  background: rgba(0,0,0,0.32); border: 1px solid rgba(255,255,255,0.35); color: #ffffff;
-  font-size: 9px; font-weight: 800; text-transform: uppercase; padding: 1.5px 6px; border-radius: 4px;
-}
+.mp-hero-tag { background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.4); color: #ffffff; font-size: 9px; font-weight: 800; text-transform: uppercase; padding: 1.5px 6px; border-radius: 4px; }
 .mp-hero-tag.turn { background: var(--mp-gold); border-color: #fef08a; color: #1f1400; }
 .mp-hero-tag.jail { background: #ea580c; border-color: #fed7aa; color: #ffffff; }
 .mp-hero-rank {
-  position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 6px;
-  background: rgba(0,0,0,0.34); border: 1.5px solid rgba(255,255,255,0.5);
+  position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 5px;
+  background: rgba(0,0,0,0.28); border: 1.5px solid rgba(255,255,255,0.6);
   display: flex; align-items: center; justify-content: center;
   font-family: var(--font-cond); font-size: 16px; font-weight: 700; color: var(--mp-gold); flex-shrink: 0;
 }
 
-.mp-hero-finances { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); }
+.mp-hero-finances { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); }
 .mp-fin-cell { padding: 9px 12px; display: flex; flex-direction: column; gap: 2px; }
-.mp-fin-cell + .mp-fin-cell { border-left: 1px solid rgba(255,255,255,0.14); }
+.mp-fin-cell + .mp-fin-cell { border-left: 1px solid rgba(255,255,255,0.18); }
 .mp-fin-label { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mp-text-dim); }
 .mp-fin-val { font-family: var(--font-cond); font-size: 22px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .mp-fin-val.cash { color: var(--mp-gold); }
 .mp-fin-val.worth { color: #ffffff; }
 
-.mp-hero-status {
-  padding: 7px 12px; background: rgba(0,0,0,0.28); border-bottom: 1px solid rgba(255,255,255,0.12);
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 700; color: var(--mp-text-dim);
-}
+.mp-hero-status { padding: 7px 12px; background: rgba(0,0,0,0.22); border-bottom: 1px solid rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 700; color: var(--mp-text-dim); }
 .mp-hero-status b { color: #ffffff; }
 .mp-hero-status-loc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .mp-matrix-wrap { padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
 .mp-matrix-head { display: flex; align-items: center; justify-content: space-between; font-size: 9.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.07em; color: var(--mp-text-dim); }
 .mp-matrix-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
-.mp-matrix-group {
-  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16); border-radius: 5px;
-  padding: 5px 3px; display: flex; flex-direction: column; align-items: center; gap: 4px;
-}
-.mp-matrix-group.complete { border-color: var(--mp-gold); background: rgba(250, 204, 21, 0.12); }
+.mp-matrix-group { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 5px 3px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.mp-matrix-group.complete { border-color: var(--mp-gold); background: rgba(250, 204, 21, 0.14); }
 .mp-matrix-slots { display: flex; align-items: center; justify-content: center; gap: 3px; }
-.mp-matrix-slot {
-  position: relative; width: 12px; height: 16px; border-radius: 2px;
-  border: 1px solid rgba(255,255,255,0.14); background: rgba(0,0,0,0.45); padding: 0;
-}
-.mp-matrix-slot.owned {
-  border-color: rgba(255,255,255,0.85); box-shadow: 0 2px 4px rgba(0,0,0,0.4); cursor: pointer;
-}
+.mp-matrix-slot { position: relative; width: 12px; height: 16px; border-radius: 2px; border: 1px solid rgba(255,255,255,0.16); background: rgba(0,0,0,0.38); padding: 0; }
+.mp-matrix-slot.owned { border-color: #ffffff; box-shadow: 0 2px 4px rgba(0,0,0,0.35); cursor: pointer; }
 .mp-matrix-slot.owned:hover { transform: scale(1.2); z-index: 2; }
 .mp-matrix-slot.mortgaged { opacity: 0.45; }
-.mp-matrix-slot.has-houses::after,
-.mp-matrix-slot.has-hotel::after {
-  content: ''; position: absolute; top: -3px; left: 50%; transform: translateX(-50%);
-  width: 6px; height: 4px; border-radius: 1px; border: 0.6px solid #ffffff;
-}
+.mp-matrix-slot.has-houses::after, .mp-matrix-slot.has-hotel::after { content: ''; position: absolute; top: -3px; left: 50%; transform: translateX(-50%); width: 6px; height: 4px; border-radius: 1px; border: 0.6px solid #ffffff; }
 .mp-matrix-slot.has-houses::after { background: #22c55e; }
 .mp-matrix-slot.has-hotel::after { background: #ef4444; }
 .mp-matrix-lbl { font-size: 8px; font-weight: 800; color: var(--mp-text-dim); text-transform: uppercase; line-height: 1; }
 
-.mp-hero-actions { padding: 9px 12px 11px; border-top: 1px solid rgba(255,255,255,0.14); background: rgba(0,0,0,0.22); display: flex; gap: 7px; }
+.mp-hero-actions { padding: 9px 12px 11px; border-top: 1px solid rgba(255,255,255,0.16); background: rgba(0,0,0,0.18); display: flex; gap: 7px; }
 .mp-hero-actions .mp-btn { flex: 1; }
 
-/* Color-Coded Console Chronicle Feed */
+/* Chronicle */
 .mp-chronicle-list { display: flex; flex-direction: column; gap: 7px; }
-.mp-chron-item {
-  background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 7px; padding: 9px 12px; display: flex; align-items: center; gap: 10px;
-}
-.mp-chron-badge {
-  min-width: 70px; text-align: center; font-size: 9.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em;
-  padding: 3.5px 7px; border-radius: 5px; color: #ffffff; flex-shrink: 0;
-}
-.mp-chron-text { font-size: 12.5px; font-weight: 600; color: #f1f5f9; line-height: 1.4; }
+.mp-chron-item { background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 6px; padding: 9px 12px; display: flex; align-items: center; gap: 10px; }
+.mp-chron-badge { min-width: 70px; text-align: center; font-size: 9.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; padding: 3.5px 7px; border-radius: 4px; color: #ffffff; flex-shrink: 0; }
+.mp-chron-text { font-size: 12.5px; font-weight: 600; color: #ffffff; line-height: 1.4; }
 
 /* Rules & Victory */
 .mp-rules-list { padding: 15px 17px; display: flex; flex-direction: column; gap: 9px; overflow-y: auto; }
-.mp-rule-item {
-  background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.18);
-  border-left: 4px solid #22c55e; border-radius: 7px; padding: 10px 12px; font-size: 12.5px; line-height: 1.5; color: #f1f5f9;
-}
+.mp-rule-item { background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.22); border-left: 4px solid var(--turn-color); border-radius: 6px; padding: 10px 12px; font-size: 12.5px; line-height: 1.5; color: #ffffff; }
 .mp-victory-box { padding: 24px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.mp-victory-crown {
-  width: 66px; height: 66px; border-radius: 999px; display: flex; align-items: center; justify-content: center;
-  color: #ffffff; border: 3px solid #ffffff; box-shadow: 0 10px 24px rgba(0,0,0,0.45);
-}
+.mp-victory-crown { width: 66px; height: 66px; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #ffffff; border: 3px solid #ffffff; box-shadow: 0 10px 24px rgba(0,0,0,0.4); }
 .mp-victory-crown svg { width: 34px; height: 34px; }
 
 /* Responsive Tweaks */

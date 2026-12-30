@@ -94,10 +94,10 @@ export const CHEST_CARDS = [
 ];
 
 export const TOKEN_CATALOG = [
-  { id: 'olive',  emoji: '🫒', label: 'Aceituna 3D', color: '#16a34a', hex: 0x22c55e },
-  { id: 'disco',  emoji: '🪩', label: 'Bola Disco 3D', color: '#8b5cf6', hex: 0x8b5cf6 },
-  { id: 'car',    emoji: '🏎️', label: 'Deportivo 3D', color: '#dc2626', hex: 0xef4444 },
-  { id: 'crown',  emoji: '👑', label: 'Corona Oro 3D', color: '#eab308', hex: 0xfacc15 },
-  { id: 'guitar', emoji: '🎸', label: 'Guitarra 3D', color: '#ea580c', hex: 0xf97316 },
-  { id: 'bag',    emoji: '🎒', label: 'Mochila IES 3D', color: '#2563eb', hex: 0x3b82f6 }
+  { id: 'olive',  emoji: '🫒', label: 'Aceituna 3D',   color: '#2ca657', hex: 0x2ca657 },
+  { id: 'disco',  emoji: '🪩', label: 'Bola Disco 3D', color: '#4c8ed1', hex: 0x4c8ed1 },
+  { id: 'car',    emoji: '🏎️', label: 'Deportivo 3D',  color: '#7564b3', hex: 0x7564b3 },
+  { id: 'crown',  emoji: '👑', label: 'Corona Oro 3D', color: '#cc6690', hex: 0xcc6690 },
+  { id: 'guitar', emoji: '🎸', label: 'Guitarra 3D',   color: '#df8330', hex: 0xdf8330 },
+  { id: 'bag',    emoji: '🎒', label: 'Mochila IES 3D',color: '#2ba0a3', hex: 0x2ba0a3 }
 ];
