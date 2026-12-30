@@ -68,6 +68,93 @@ function playSchoolBellSound() {
     playTone(i % 2 === 0 ? 1180 : 1040, 0.07, 'square', 0.045, i * 0.07);
   }
 }
+function playJailSlamSound() {
+  playSchoolBellSound();
+  // Heavy metallic iron gate slam!
+  playTone(95, 0.28, 'sawtooth', 0.14, 0.36);
+  playTone(145, 0.22, 'square', 0.08, 0.38);
+  playTone(68, 0.34, 'triangle', 0.16, 0.40);
+}
+function playJailRattleSound() {
+  [0, 0.08, 0.17, 0.26, 0.36].forEach((d, i) => {
+    playTone(320 + (i % 2) * 90, 0.055, 'square', 0.05, d);
+  });
+}
+function playFreedomSound() {
+  [523, 659, 784, 1046].forEach((f, i) => playTone(f, 0.14, 'triangle', 0.085, i * 0.08));
+}
+function playMonopolySound() {
+  [523, 659, 784, 1046, 1318].forEach((f, i) => playTone(f, 0.18, 'triangle', 0.09, i * 0.075));
+}
+function playCardFlipSound() {
+  playTone(420, 0.07, 'sine', 0.05, 0);
+  playTone(680, 0.11, 'triangle', 0.06, 0.06);
+}
+function playBuildSound() {
+  playTone(340, 0.07, 'triangle', 0.09, 0);
+  playTone(510, 0.12, 'triangle', 0.09, 0.09);
+}
+
+// =========================================================
+// MONOPOLY PLUS CINEMATIC FX HELPERS (SPLASHES & FLOATING CASH)
+// =========================================================
+let prevMoneyMap = {};
+
+function showSplash(kicker, title, sub = '', color = null, isJail = false) {
+  const layer = document.getElementById('mp-fx-layer');
+  if (!layer) return;
+  const old = layer.querySelector('.mp-splash-banner');
+  if (old) old.remove();
+
+  const el = document.createElement('div');
+  el.className = `mp-splash-banner ${isJail ? 'jail' : ''}`;
+  if (color) el.style.setProperty('--splash-col', color);
+  el.innerHTML = `
+    <div class="mp-splash-inner">
+      ${isJail ? '<div class="mp-splash-bars"></div>' : ''}
+      <div class="mp-splash-kicker">${escapeHtml(kicker)}</div>
+      <div class="mp-splash-title">${escapeHtml(title)}</div>
+      ${sub ? `<div class="mp-splash-sub">${escapeHtml(sub)}</div>` : ''}
+    </div>
+  `;
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), isJail ? 2550 : 2250);
+}
+
+function floatAtTile(tileId, text, kind = 'info') {
+  const layer = document.getElementById('mp-fx-layer');
+  if (!layer || !scene3d) return;
+  const pos = scene3d.projectToScreen(scene3d.getTileWorldPos(tileId));
+  const el = document.createElement('div');
+  el.className = `mp-float-pop ${kind}`;
+  el.textContent = text;
+  el.style.left = `${Math.max(80, Math.min(window.innerWidth - 80, pos.x))}px`;
+  el.style.top = `${Math.max(90, Math.min(window.innerHeight - 160, pos.y))}px`;
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 1600);
+}
+
+function spawnCardDelta(playerId, delta) {
+  if (!delta) return;
+  const card = document.querySelector(`.mp-plus-card[data-pid="${playerId}"]`);
+  if (!card) return;
+  const el = document.createElement('div');
+  el.className = `mp-card-delta ${delta > 0 ? 'gain' : 'loss'}`;
+  el.textContent = `${delta > 0 ? '+' : ''}${Math.round(delta)} €`;
+  card.appendChild(el);
+  setTimeout(() => el.remove(), 1400);
+}
+
+function checkAndCelebrateMonopoly(player, tile) {
+  if (tile.type !== 'property') return;
+  if (ownsFullGroup(player.id, tile.group)) {
+    const grp = GROUP_COLORS[tile.group];
+    const ids = getGroupTiles(tile.group).map(t => t.id);
+    playMonopolySound();
+    scene3d.celebrateMonopoly(ids, grp.hex);
+    showSplash('¡Monopolio completo!', grp.name, `${player.name} ya puede construir casas 3D`, grp.bg);
+  }
+}
 
 // =========================================================
 // GAME STATE & SETUP CONFIG
@@ -270,7 +357,7 @@ function renderPlayerPlate(p) {
       : `Ver estado de ${escapeHtml(p.name)}`;
 
   return `
-    <div class="mp-plus-card ${active ? 'is-active' : ''} ${p.bankrupt ? 'is-bankrupt' : ''}" style="--p-color:${p.color}" ${clickAttr} title="${titleHint}">
+    <div class="mp-plus-card ${active ? 'is-active' : ''} ${p.bankrupt ? 'is-bankrupt' : ''}" data-pid="${p.id}" style="--p-color:${p.color}" ${clickAttr} title="${titleHint}">
       ${turnHeaderHtml}
       <div class="mp-plus-name-bar">
         <span class="mp-plus-token">${renderTokenIcon(p.tokenId)}</span>
@@ -475,6 +562,15 @@ function renderAll() {
   const playersRailHtml = state.players.map(renderPlayerPlate).join('');
   document.getElementById('players-list-desktop').innerHTML = playersRailHtml;
 
+  // Automatic Monopoly Plus cash delta floating tags on bottom player cards
+  state.players.forEach(p => {
+    const prev = prevMoneyMap[p.id];
+    if (prev !== undefined && prev !== p.money) {
+      spawnCardDelta(p.id, p.money - prev);
+    }
+    prevMoneyMap[p.id] = p.money;
+  });
+
   // Full Monopoly Plus Console Overview Player Cards (ranked by Net Worth)
   const rankedOrder = [...state.players]
     .sort((a, b) => calculateNetWorth(b.id) - calculateNetWorth(a.id));
@@ -587,6 +683,11 @@ function resolveDiceRoll(d1, d2) {
       p.inJail = false;
       p.jailTurns = 0;
       state.doublesCount = 0;
+      const othersInJail = state.players.some(o => !o.bankrupt && o.inJail);
+      playFreedomSound();
+      scene3d.triggerJailEscape(othersInJail);
+      showSplash('IES Gonzalo Nazareno', '¡LIBRE CON DOBLES!', `${p.name} saca ${d1}+${d2} y sale de Jefatura`, p.color);
+      floatAtTile(10, '¡LIBRE!', 'gain');
       addLog('IES', `<b>${escapeHtml(p.name)}</b> saca dobles (${d1}+${d2}) y sale libre del <b>IES Gonzalo Nazareno</b>.`);
       setBanner(`¡Dobles (${d1}+${d2})! <b>${escapeHtml(p.name)}</b> sale del Gonzalo Nazareno.`);
       animateSteps3D(p, total, false);
@@ -596,12 +697,19 @@ function resolveDiceRoll(d1, d2) {
       if (p.jailTurns >= 3) {
         p.inJail = false;
         p.jailTurns = 0;
+        const othersInJail = state.players.some(o => !o.bankrupt && o.inJail);
+        playFreedomSound();
+        scene3d.triggerJailEscape(othersInJail);
+        showSplash('IES Gonzalo Nazareno', 'FIANZA PAGADA', `${p.name} paga 50 € y sale libre`, p.color);
         addLog('IES', `<b>${escapeHtml(p.name)}</b> cumple 3 turnos en el Gonzalo Nazareno, paga 50 € y sale (${d1}+${d2}).`);
         chargePlayer(p, 50, null, 'Fianza del Gonzalo Nazareno', () => {
           if (!p.bankrupt) animateSteps3D(p, total, false);
         });
         return;
       } else {
+        playJailRattleSound();
+        scene3d.triggerJailShake();
+        floatAtTile(10, `¡CASTIGADO! (${p.jailTurns}/3)`, 'loss');
         addLog('IES', `<b>${escapeHtml(p.name)}</b> saca ${d1}+${d2} y continúa en el <b>Gonzalo Nazareno</b> (${p.jailTurns}/3).`);
         setBanner(`${d1}+${d2}: <b>${escapeHtml(p.name)}</b> sigue en Jefatura.`);
         state.phase = 'POST_ROLL';
@@ -622,6 +730,8 @@ function resolveDiceRoll(d1, d2) {
       scheduleBotContinue();
       return;
     }
+    showSplash('¡DOBLES!', `${d1} + ${d2} = ${total}`, `${p.name} tira otra vez al terminar`, p.color);
+    floatAtTile(p.pos, '¡DOBLES!', 'info');
   } else {
     state.doublesCount = 0;
   }
@@ -644,8 +754,9 @@ function animateSteps3D(player, steps, grantExtraRoll) {
     if (player.pos === 0) {
       player.money += 200;
       playCashSound();
-      const tr = scene3d.getTileTransform(0);
-      scene3d.spawnBurst(new THREE.Vector3(tr.x, 0.7, tr.z), 0xfacc15, 22);
+      scene3d.spawnCoinFountain(0, 16);
+      scene3d.spawnMoneyTransfer(new THREE.Vector3(0, 0.5, 0), scene3d.getTileWorldPos(0), 6, 0x22c55e);
+      floatAtTile(0, '+200 €', 'gain');
       addLog('SALIDA', `<b>${escapeHtml(player.name)}</b> pasa por la Plaza de la Constitución y cobra <b>+200 €</b>.`);
     }
     const slotIdx = state.players.filter(o => !o.bankrupt && o.id !== player.id && o.pos === player.pos && !o.inJail).length;
@@ -662,6 +773,8 @@ function moveDirectlyTo(player, targetId, passGoBonus = true, grantExtraRoll = f
   if (passGoBonus && targetId < player.pos) {
     player.money += 200;
     playCashSound();
+    scene3d.spawnCoinFountain(0, 14);
+    floatAtTile(0, '+200 €', 'gain');
     addLog('SALIDA', `<b>${escapeHtml(player.name)}</b> pasa por la Salida y cobra <b>+200 €</b>.`);
   }
   player.pos = targetId;
@@ -672,17 +785,18 @@ function moveDirectlyTo(player, targetId, passGoBonus = true, grantExtraRoll = f
 }
 
 function sendToJail(player) {
-  playSchoolBellSound();
+  playJailSlamSound();
   player.pos = 10;
   player.inJail = true;
   player.jailTurns = 0;
   state.doublesCount = 0;
+  showSplash('IES Gonzalo Nazareno', '¡A JEFATURA!', `${player.name} va directo a la cárcel`, '#dc2626', true);
   setBanner(`Suena el timbre: <b>${escapeHtml(player.name)}</b> va directo al IES Gonzalo Nazareno.`);
   scene3d.animateTokenStep(player.id, 10, true, 0, () => {
-    const tr = scene3d.getTileTransform(10);
-    scene3d.spawnBurst(new THREE.Vector3(tr.x, 0.9, tr.z), 0xf97316, 18);
+    scene3d.triggerJailSlam();
+    floatAtTile(10, '¡A JEFATURA!', 'loss');
     renderAll();
-  });
+  }, true);
 }
 
 function finishActionPhase(grantExtraRoll) {
@@ -693,7 +807,7 @@ function finishActionPhase(grantExtraRoll) {
     state.phase = 'PRE_ROLL';
     setBanner(`¡Dobles! <b>${escapeHtml(p.name)}</b> tira de nuevo.`);
     renderAll();
-    if (p.isBot) setTimeout(() => runBotTurn(), 700);
+    if (p.isBot) setTimeout(() => runBotTurn(), 750);
   } else {
     state.phase = 'POST_ROLL';
     renderAll();
@@ -709,10 +823,16 @@ function handleLanding(player, grantExtraRoll) {
   if (scene3d.cameraMode === 'auto') scene3d.focusCameraOnTile(tile.id);
   renderAll();
 
-  if (tile.type === 'station') playClubSound();
+  if (tile.type === 'station') {
+    playClubSound();
+    scene3d.triggerClubParty(tile.id);
+    const clubCol = tile.id === 5 ? '#d97706' : tile.id === 15 ? '#db2777' : '#7c3aed';
+    showSplash('Estación Nocturna VIP', tile.name, 'Noche de fiesta en Dos Hermanas', clubCol);
+  }
 
   if (tile.type === 'go') { finishActionPhase(grantExtraRoll); return; }
   if (tile.type === 'jail') {
+    floatAtTile(10, 'De visita', 'info');
     addLog('VISITA', `<b>${escapeHtml(player.name)}</b> está solo de visita en el IES Gonzalo Nazareno.`);
     finishActionPhase(grantExtraRoll);
     return;
@@ -728,9 +848,11 @@ function handleLanding(player, grantExtraRoll) {
       const won = state.pot;
       state.pot = 0;
       player.money += won;
-      playCashSound();
-      const tr = scene3d.getTileTransform(20);
-      scene3d.spawnBurst(new THREE.Vector3(tr.x, 0.9, tr.z), 0x84cc16, 26);
+      playMonopolySound();
+      scene3d.spawnCoinFountain(20, 22);
+      scene3d.spawnMoneyTransfer(new THREE.Vector3(0, 0.6, 0), scene3d.getTileWorldPos(20), 10, 0x22c55e);
+      showSplash('Parque de la Alquería', `¡BOTE +${fmtMoney(won)}!`, `${player.name} recoge el bote acumulado`, '#16a34a');
+      floatAtTile(20, `+${won} €`, 'gain');
       addLog('BOTE', `<b>${escapeHtml(player.name)}</b> recoge el bote del Parque de la Alquería: <b>+${fmtMoney(won)}</b>.`);
       setBanner(`Bote del Parque de la Alquería: <b>+${fmtMoney(won)}</b> para ${escapeHtml(player.name)}`);
     } else {
@@ -742,8 +864,10 @@ function handleLanding(player, grantExtraRoll) {
   if (tile.type === 'festivity') {
     player.money += tile.bonus;
     playCashSound();
-    const tr = scene3d.getTileTransform(35);
-    scene3d.spawnBurst(new THREE.Vector3(tr.x, 0.9, tr.z), 0xf43f5e, 24);
+    scene3d.spawnCoinFountain(35, 16);
+    scene3d.spawnMoneyTransfer(new THREE.Vector3(0, 0.5, 0), scene3d.getTileWorldPos(35), 6, 0xf43f5e);
+    showSplash('Romería de Valme', `+${tile.bonus} €`, `¡Fiesta nazarena para ${player.name}!`, '#db2777');
+    floatAtTile(35, `+${tile.bonus} €`, 'gain');
     addLog('VALME', `<b>${escapeHtml(player.name)}</b> celebra la <b>Romería de Valme</b> y cobra <b>+${fmtMoney(tile.bonus)}</b>.`);
     setBanner(`Romería de Valme: <b>+${fmtMoney(tile.bonus)}</b> para ${escapeHtml(player.name)}`);
     finishActionPhase(grantExtraRoll);
@@ -782,10 +906,25 @@ function handleLanding(player, grantExtraRoll) {
 // =========================================================
 // CHARGE, DEBT, BANKRUPTCY & VICTORY
 // =========================================================
+function triggerPaymentFX(payer, amount, creditorId) {
+  const fromPos = scene3d.getPlayerWorldPos(payer.id);
+  const toPos = creditorId !== null
+    ? scene3d.getPlayerWorldPos(creditorId)
+    : state.freeParkingPot
+      ? scene3d.getTileWorldPos(20)
+      : new THREE.Vector3(0, 0.5, 0);
+  scene3d.spawnMoneyTransfer(fromPos, toPos, Math.min(10, Math.max(4, Math.ceil(amount / 45))), 0x22c55e);
+  floatAtTile(payer.pos, `-${amount} €`, 'loss');
+  if (creditorId !== null) {
+    floatAtTile(state.players[creditorId].pos, `+${amount} €`, 'gain');
+  }
+}
+
 function chargePlayer(player, amount, creditorId, reason, onResolved) {
   if (player.money >= amount) {
     player.money -= amount;
     playPaySound();
+    triggerPaymentFX(player, amount, creditorId);
     if (creditorId !== null) state.players[creditorId].money += amount;
     else if (state.freeParkingPot) state.pot += amount;
     renderAll();
@@ -796,6 +935,7 @@ function chargePlayer(player, amount, creditorId, reason, onResolved) {
     botRaiseFunds(player, amount);
     if (player.money >= amount) {
       player.money -= amount;
+      triggerPaymentFX(player, amount, creditorId);
       if (creditorId !== null) state.players[creditorId].money += amount;
       else if (state.freeParkingPot) state.pot += amount;
       renderAll();
@@ -899,7 +1039,12 @@ function payJailFine() {
   if (state.freeParkingPot) state.pot += 50;
   p.inJail = false;
   p.jailTurns = 0;
-  playPaySound();
+  const othersInJail = state.players.some(o => !o.bankrupt && o.inJail);
+  playFreedomSound();
+  scene3d.triggerJailEscape(othersInJail);
+  scene3d.spawnMoneyTransfer(scene3d.getTileWorldPos(10), state.freeParkingPot ? scene3d.getTileWorldPos(20) : new THREE.Vector3(0, 0.5, 0), 5, 0x22c55e);
+  showSplash('IES Gonzalo Nazareno', '¡LIBRE!', `${p.name} paga 50 € de fianza`, p.color);
+  floatAtTile(10, '¡LIBRE!', 'gain');
   addLog('IES', `<b>${escapeHtml(p.name)}</b> paga 50 € y sale del <b>IES Gonzalo Nazareno</b>.`);
   setBanner('Saliste del Gonzalo Nazareno. ¡Tira los dados!');
   renderAll();
@@ -911,7 +1056,11 @@ function useJailCard() {
   p.jailCards--;
   p.inJail = false;
   p.jailTurns = 0;
-  playCashSound();
+  const othersInJail = state.players.some(o => !o.bankrupt && o.inJail);
+  playFreedomSound();
+  scene3d.triggerJailEscape(othersInJail);
+  showSplash('IES Gonzalo Nazareno', '¡JUSTIFICANTE ACEPTADO!', `${p.name} sale gratis de Jefatura`, p.color);
+  floatAtTile(10, '¡LIBRE!', 'gain');
   addLog('IES', `<b>${escapeHtml(p.name)}</b> presenta su justificante y sale del <b>IES Gonzalo Nazareno</b>.`);
   setBanner('Justificante aceptado. ¡Tira los dados!');
   renderAll();
@@ -930,10 +1079,23 @@ function drawCard(player, deckType, grantExtraRoll) {
     document.getElementById('card-modal').classList.add('hidden');
     addLog(isChance ? 'SUERTE' : 'CAJA', `<b>${escapeHtml(player.name)}</b>: ${card.text}`);
     switch (card.action) {
-      case 'gain': player.money += card.amount; playCashSound(); renderAll(); finishActionPhase(grantExtraRoll); break;
+      case 'gain':
+        player.money += card.amount;
+        playCashSound();
+        scene3d.spawnMoneyTransfer(new THREE.Vector3(0, 0.5, 0), scene3d.getPlayerWorldPos(player.id), 6, 0x22c55e);
+        floatAtTile(player.pos, `+${card.amount} €`, 'gain');
+        renderAll();
+        finishActionPhase(grantExtraRoll);
+        break;
       case 'pay': chargePlayer(player, card.amount, null, isChance ? 'Suerte' : 'Caja Nazarena', () => finishActionPhase(grantExtraRoll)); break;
       case 'jail': sendToJail(player); finishActionPhase(false); break;
-      case 'jailCard': player.jailCards++; playCashSound(); renderAll(); finishActionPhase(grantExtraRoll); break;
+      case 'jailCard':
+        player.jailCards++;
+        playFreedomSound();
+        floatAtTile(player.pos, '+Justificante', 'gain');
+        renderAll();
+        finishActionPhase(grantExtraRoll);
+        break;
       case 'moveTo': moveDirectlyTo(player, card.target, true, grantExtraRoll); break;
       case 'moveBack':
         player.pos = (player.pos - card.steps + 40) % 40;
@@ -956,7 +1118,10 @@ function drawCard(player, deckType, grantExtraRoll) {
         chargePlayer(player, total, null, 'Ronda de tapas', () => {
           if (!player.bankrupt) {
             if (state.freeParkingPot) state.pot = Math.max(0, state.pot - total);
-            others.forEach(o => o.money += card.amount);
+            others.forEach(o => {
+              o.money += card.amount;
+              scene3d.spawnMoneyTransfer(scene3d.getPlayerWorldPos(player.id), scene3d.getPlayerWorldPos(o.id), 3, 0x22c55e);
+            });
             renderAll();
           }
           finishActionPhase(grantExtraRoll);
@@ -966,9 +1131,15 @@ function drawCard(player, deckType, grantExtraRoll) {
       case 'collectEach': {
         const others = state.players.filter(o => !o.bankrupt && o.id !== player.id);
         let col = 0;
-        others.forEach(o => { const paid = Math.min(o.money, card.amount); o.money -= paid; col += paid; });
+        others.forEach(o => {
+          const paid = Math.min(o.money, card.amount);
+          o.money -= paid;
+          col += paid;
+          if (paid > 0) scene3d.spawnMoneyTransfer(scene3d.getPlayerWorldPos(o.id), scene3d.getPlayerWorldPos(player.id), 3, 0x22c55e);
+        });
         player.money += col;
         playCashSound();
+        floatAtTile(player.pos, `+${col} €`, 'gain');
         renderAll();
         finishActionPhase(grantExtraRoll);
         break;
@@ -976,23 +1147,27 @@ function drawCard(player, deckType, grantExtraRoll) {
     }
   };
 
-  if (player.isBot) {
-    setBanner(`${isChance ? 'Suerte' : 'Caja Nazarena'}: ${card.text}`);
-    setTimeout(applyEffect, 950);
-  } else {
-    document.getElementById('card-content').innerHTML = `
-      <div class="mp-event-card ${isChance ? 'chance' : 'chest'}">
-        <div class="mp-event-card-inner">
-          <div class="mp-event-emblem">${isChance ? ICONS.question : ICONS.chest}</div>
-          <div class="mp-event-kicker">${isChance ? 'Suerte' : 'Caja Nazarena'}</div>
-          <div class="mp-event-text">${escapeHtml(card.text)}</div>
-          <button id="card-ok-btn" class="mp-btn ${isChance ? 'mp-btn-ivory' : 'mp-btn-green'}" style="width:100%;">Continuar</button>
+  playCardFlipSound();
+  scene3d.triggerCardDraw3D(isChance, () => {
+    if (player.isBot) {
+      setBanner(`${isChance ? 'Suerte' : 'Caja Nazarena'}: ${card.text}`);
+      showSplash(isChance ? 'Suerte' : 'Caja Nazarena', player.name, card.text, isChance ? '#ea580c' : '#ca8a04');
+      setTimeout(applyEffect, 1100);
+    } else {
+      document.getElementById('card-content').innerHTML = `
+        <div class="mp-event-card ${isChance ? 'chance' : 'chest'}">
+          <div class="mp-event-card-inner">
+            <div class="mp-event-emblem">${isChance ? ICONS.question : ICONS.chest}</div>
+            <div class="mp-event-kicker">${isChance ? 'Suerte' : 'Caja Nazarena'}</div>
+            <div class="mp-event-text">${escapeHtml(card.text)}</div>
+            <button id="card-ok-btn" class="mp-btn ${isChance ? 'mp-btn-ivory' : 'mp-btn-green'}" style="width:100%;">Continuar</button>
+          </div>
         </div>
-      </div>
-    `;
-    document.getElementById('card-modal').classList.remove('hidden');
-    document.getElementById('card-ok-btn').onclick = applyEffect;
-  }
+      `;
+      document.getElementById('card-modal').classList.remove('hidden');
+      document.getElementById('card-ok-btn').onclick = applyEffect;
+    }
+  });
 }
 
 function buildTitleDeedHtml(tile, info, owner) {
@@ -1098,11 +1273,13 @@ function showBuyModal(player, tile, grantExtraRoll) {
     player.money -= tile.price;
     state.props[tile.id].owner = player.id;
     playCashSound();
-    const tr = scene3d.getTileTransform(tile.id);
-    scene3d.spawnBurst(new THREE.Vector3(tr.x, 0.5, tr.z), player.hex, 16);
+    scene3d.celebratePurchase(tile.id, player.hex);
+    scene3d.spawnMoneyTransfer(scene3d.getTileWorldPos(tile.id), new THREE.Vector3(0, 0.5, 0), 5, 0x22c55e);
+    floatAtTile(tile.id, `-${tile.price} €`, 'loss');
     addLog('COMPRA', `<b>${escapeHtml(player.name)}</b> compra <b>${tile.name}</b> por <b>${fmtMoney(tile.price)}</b>.`);
     modal.classList.add('hidden');
     renderAll();
+    checkAndCelebrateMonopoly(player, tile);
     finishActionPhase(grantExtraRoll);
   };
   document.getElementById('btn-decline-buy').onclick = () => {
@@ -1131,7 +1308,7 @@ function endTurn() {
   setBanner(`Turno de <b>${escapeHtml(p.name)}</b>`);
   if (scene3d.cameraMode === 'auto') scene3d.focusCameraOnTile(p.pos);
   renderAll();
-  if (p.isBot && !p.bankrupt) setTimeout(() => runBotTurn(), 650);
+  if (p.isBot && !p.bankrupt) setTimeout(() => runBotTurn(), 750);
 }
 
 function scheduleBotContinue() {
@@ -1140,8 +1317,8 @@ function scheduleBotContinue() {
   setTimeout(() => {
     botBuildHouses(p);
     renderAll();
-    setTimeout(() => endTurn(), 600);
-  }, 600);
+    setTimeout(() => endTurn(), 650);
+  }, 650);
 }
 
 function runBotTurn() {
@@ -1151,10 +1328,18 @@ function runBotTurn() {
   if (p.inJail) {
     if (p.jailCards > 0) {
       p.jailCards--; p.inJail = false; p.jailTurns = 0;
+      const others = state.players.some(o => !o.bankrupt && o.inJail);
+      playFreedomSound();
+      scene3d.triggerJailEscape(others);
+      showSplash('IES Gonzalo Nazareno', '¡JUSTIFICANTE!', `${p.name} sale gratis de Jefatura`, p.color);
       addLog('IES', `<b>${escapeHtml(p.name)}</b> usa justificante en el Gonzalo Nazareno.`);
     } else if (p.money >= 320 && p.jailTurns >= 1) {
       p.money -= 50; if (state.freeParkingPot) state.pot += 50;
       p.inJail = false; p.jailTurns = 0;
+      const others = state.players.some(o => !o.bankrupt && o.inJail);
+      playFreedomSound();
+      scene3d.triggerJailEscape(others);
+      showSplash('IES Gonzalo Nazareno', 'FIANZA PAGADA', `${p.name} paga 50 € y sale`, p.color);
       addLog('IES', `<b>${escapeHtml(p.name)}</b> paga 50 € y sale del Gonzalo Nazareno.`);
     }
   }
@@ -1170,9 +1355,11 @@ function botDecidePurchase(bot, tile, grantExtraRoll) {
       bot.money -= tile.price;
       state.props[tile.id].owner = bot.id;
       playCashSound();
-      const tr = scene3d.getTileTransform(tile.id);
-      scene3d.spawnBurst(new THREE.Vector3(tr.x, 0.5, tr.z), bot.hex, 12);
+      scene3d.celebratePurchase(tile.id, bot.hex);
+      scene3d.spawnMoneyTransfer(scene3d.getTileWorldPos(tile.id), new THREE.Vector3(0, 0.5, 0), 5, 0x22c55e);
+      floatAtTile(tile.id, `-${tile.price} €`, 'loss');
       addLog('COMPRA', `<b>${escapeHtml(bot.name)}</b> compra <b>${tile.name}</b> por <b>${fmtMoney(tile.price)}</b>.`);
+      checkAndCelebrateMonopoly(bot, tile);
     } else {
       addLog('PASAR', `<b>${escapeHtml(bot.name)}</b> pasa de comprar ${tile.name}.`);
     }
@@ -1189,6 +1376,9 @@ function botBuildHouses(bot) {
       if (tile.type === 'property' && canBuildOn(bot.id, tile.id) && bot.money - tile.houseCost >= 220) {
         bot.money -= tile.houseCost;
         state.props[tile.id].houses++;
+        playBuildSound();
+        scene3d.spawnShockwave(scene3d.getTileWorldPos(tile.id), state.props[tile.id].houses === 5 ? 0xdc2626 : 0x22c55e, 2.2);
+        floatAtTile(tile.id, state.props[tile.id].houses === 5 ? '¡HOTEL!' : '+CASA', 'info');
         addLog('OBRA', `<b>${escapeHtml(bot.name)}</b> construye en <b>${tile.name}</b>.`);
         built = true;
         break;
@@ -1239,7 +1429,9 @@ function buildHouse(tileId) {
   const tile = TILES[tileId];
   cur.money -= tile.houseCost;
   state.props[tileId].houses++;
-  playCashSound();
+  playBuildSound();
+  scene3d.spawnShockwave(scene3d.getTileWorldPos(tileId), state.props[tileId].houses === 5 ? 0xdc2626 : 0x22c55e, 2.3);
+  floatAtTile(tileId, state.props[tileId].houses === 5 ? '¡HOTEL!' : '+CASA', 'info');
   addLog('OBRA', `<b>${escapeHtml(cur.name)}</b> construye en <b>${tile.name}</b> (-${fmtMoney(tile.houseCost)}).`);
   renderAll();
 }
@@ -1721,12 +1913,17 @@ function commitTrade() {
 
   cur.money = cur.money - offM + reqM;
   partner.money = partner.money + offM - reqM;
+  const swappedIds = [...tradeDraft.offProps, ...tradeDraft.reqProps];
   tradeDraft.offProps.forEach(id => { state.props[id].owner = partner.id; });
   tradeDraft.reqProps.forEach(id => { state.props[id].owner = cur.id; });
   if (tradeDraft.offJail && cur.jailCards > 0) { cur.jailCards--; partner.jailCards++; }
   if (tradeDraft.reqJail && partner.jailCards > 0) { partner.jailCards--; cur.jailCards++; }
 
-  playCashSound();
+  playFreedomSound();
+  if (offM > 0) scene3d.spawnMoneyTransfer(scene3d.getPlayerWorldPos(cur.id), scene3d.getPlayerWorldPos(partner.id), 7, 0x22c55e);
+  if (reqM > 0) scene3d.spawnMoneyTransfer(scene3d.getPlayerWorldPos(partner.id), scene3d.getPlayerWorldPos(cur.id), 7, 0x22c55e);
+  swappedIds.forEach((id, i) => scene3d.bounceTile(id, i * 0.1));
+  showSplash('Negociación', '¡TRATO CERRADO!', `${cur.name} y ${partner.name} sellan el acuerdo`, cur.color);
   addLog('TRATO', `Acuerdo cerrado entre <b>${escapeHtml(cur.name)}</b> y <b>${escapeHtml(partner.name)}</b>.`);
   setBanner(`Trato cerrado entre <b>${escapeHtml(cur.name)}</b> y <b>${escapeHtml(partner.name)}</b>`);
   document.getElementById('trade-modal').classList.add('hidden');
@@ -1778,8 +1975,14 @@ function renderSetupPlayers() {
 }
 
 function startNewGame() {
+  prevMoneyMap = {};
   const freeParkingPot = document.getElementById('opt-free-parking').checked;
   state = createInitialState(setupConfig.players.slice(0, setupConfig.count), setupConfig.startMoney, freeParkingPot);
+  if (scene3d && scene3d.jailCage) {
+    scene3d.jailCage.visible = false;
+    scene3d.jailAnim = null;
+    scene3d.jailSirenTimer = 0;
+  }
   addLog('INICIO', 'Arranca <b>Monopoly Dos Hermanas 3D</b>. Estaciones: <b>Privé</b>, <b>La B3</b> y <b>Club Kristal</b>.');
   document.getElementById('setup-modal').classList.add('hidden');
   document.getElementById('victory-modal').classList.add('hidden');

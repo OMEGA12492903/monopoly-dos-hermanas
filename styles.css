@@ -1128,6 +1128,175 @@ html, body {
 .mp-victory-crown { width: 66px; height: 66px; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #ffffff; border: 3px solid #ffffff; box-shadow: 0 10px 24px rgba(0,0,0,0.4); }
 .mp-victory-crown svg { width: 34px; height: 34px; }
 
+/* ==========================================================================
+   MONOPOLY PLUS CINEMATIC EVENT SPLASHES, JAIL BARS & FLOATING CASH FX
+   ========================================================================== */
+#mp-fx-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 48;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Floating 3D-Projected Cash & Status Popups (+200 €, -160 €, ¡DOBLES!) */
+.mp-float-pop {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-cond);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 4px 12px;
+  border-radius: 7px;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  color: #ffffff;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+  white-space: nowrap;
+  animation: mpFloatUp 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.mp-float-pop.gain {
+  background: linear-gradient(180deg, #2ecc71 0%, #169847 100%);
+  color: #fef08a;
+}
+.mp-float-pop.loss {
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+}
+.mp-float-pop.info {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--turn-color) 82%, #ffffff) 0%, var(--turn-color) 100%);
+}
+@keyframes mpFloatUp {
+  0%   { opacity: 0; transform: translate(-50%, 8px) scale(0.7); }
+  16%  { opacity: 1; transform: translate(-50%, -14px) scale(1.1); }
+  30%  { opacity: 1; transform: translate(-50%, -22px) scale(1); }
+  78%  { opacity: 1; transform: translate(-50%, -52px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -74px) scale(0.92); }
+}
+
+/* Center-Screen Non-Blocking Monopoly Plus Event Splash */
+.mp-splash-banner {
+  position: fixed;
+  top: 23%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  min-width: min(360px, 86vw);
+  max-width: 90vw;
+  border-radius: 10px;
+  border: 2.5px solid #ffffff;
+  overflow: hidden;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.58);
+  text-align: center;
+  animation: mpSplashInOut 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes mpSplashInOut {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.68); }
+  14%  { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+  22%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  82%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -62%) scale(0.94); }
+}
+
+.mp-splash-inner {
+  position: relative;
+  padding: 14px 24px 15px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--splash-col, var(--turn-color)) 84%, #ffffff) 0%,
+    var(--splash-col, var(--turn-color)) 52%,
+    color-mix(in srgb, var(--splash-col, var(--turn-color)) 76%, #000000) 100%
+  );
+  color: #ffffff;
+}
+.mp-splash-kicker {
+  position: relative;
+  z-index: 2;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #fef08a;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+.mp-splash-title {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-cond);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.08;
+  margin-top: 2px;
+  text-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+.mp-splash-sub {
+  position: relative;
+  z-index: 2;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.94);
+  margin-top: 4px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+/* Animated Steel Jail Bars Slamming Down Across IES Gonzalo Nazareno Splash! */
+.mp-splash-bars {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 26px,
+    rgba(15, 23, 42, 0.55) 26px 32px,
+    rgba(226, 232, 240, 0.35) 32px 34px
+  );
+  animation: mpJailBarsSlam 0.48s cubic-bezier(0.2, 0.9, 0.3, 1.12) forwards;
+}
+@keyframes mpJailBarsSlam {
+  0%   { transform: translateY(-100%); opacity: 0.2; }
+  75%  { transform: translateY(4%); opacity: 1; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+/* Siren Edge Flash for Go-to-Jail */
+.mp-splash-banner.jail {
+  animation: mpSplashInOut 2.5s cubic-bezier(0.22, 1, 0.36, 1) forwards, mpSirenPulse 0.38s ease-in-out 5;
+}
+@keyframes mpSirenPulse {
+  0%, 100% { box-shadow: 0 0 26px rgba(239, 68, 68, 0.85), 0 20px 50px rgba(0, 0, 0, 0.55); }
+  50%      { box-shadow: 0 0 26px rgba(56, 189, 248, 0.85), 0 20px 50px rgba(0, 0, 0, 0.55); }
+}
+
+/* Animated Cash Delta Tag on Bottom Player Cards */
+.mp-card-delta {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-cond);
+  font-size: 16px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1.5px solid #ffffff;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  z-index: 15;
+  white-space: nowrap;
+  animation: mpCardDeltaFloat 1.35s ease-out forwards;
+}
+.mp-card-delta.gain { background: #16a34a; color: #fef08a; }
+.mp-card-delta.loss { background: #dc2626; color: #ffffff; }
+@keyframes mpCardDeltaFloat {
+  0%   { opacity: 0; transform: translate(-50%, 6px) scale(0.8); }
+  20%  { opacity: 1; transform: translate(-50%, -6px) scale(1.08); }
+  80%  { opacity: 1; transform: translate(-50%, -22px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -34px) scale(0.9); }
+}
+
 /* Responsive Tweaks */
 @media (max-width: 680px) {
   .mp-topbar { top: 8px; left: 8px; right: 8px; }
@@ -1147,4 +1316,5 @@ html, body {
   .mp-console-prompt { padding: 4px 10px 4px 5px; font-size: 10.5px; gap: 5px; }
   .mp-prompt-orb { width: 19px; height: 19px; }
   .mp-ov-grid { grid-template-columns: 1fr; }
+  .mp-splash-title { font-size: 23px; }
 }

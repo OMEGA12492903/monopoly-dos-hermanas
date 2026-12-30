@@ -32,6 +32,7 @@ export class Monopoly3DScene {
     this.nightEmissives = [];
     this.animatedCallbacks = [];
     this.tileMeshes = [];
+    this.tileById = {};
     this.tileOwnerBars = {};
     this.tileMortgageOverlays = {};
     this.houseGroups = {};
@@ -39,10 +40,19 @@ export class Monopoly3DScene {
     this.particles = [];
     this.dropAnims = [];
     this.hopAnims = [];
+    this.shockwaves = [];
+    this.flyingBills = [];
+    this.flyingCoins = [];
+    this.tileBounces = [];
     this.diceAnim = null;
+    this.cardAnim = null;
+    this.clubPartyAnim = null;
+    this.jailAnim = null;
+    this.jailSirenTimer = 0;
+    this.activePlayerId = null;
 
-    this.camGoalPos = new THREE.Vector3(0, 14.8, 13.0);
-    this.camGoalTarget = new THREE.Vector3(0, 0.3, 0.1);
+    this.camGoalPos = new THREE.Vector3(0, 16.2, 14.8);
+    this.camGoalTarget = new THREE.Vector3(0, 0.25, 1.55);
 
     this.initRenderer();
     this.initLightsAndEnvironment();
@@ -55,6 +65,8 @@ export class Monopoly3DScene {
     );
     this.buildDice();
     this.buildActiveHalo();
+    this.buildJailEffects();
+    this.buildClubSpotlights();
     this.initInteraction();
 
     this.clock = new THREE.Clock();
@@ -340,6 +352,7 @@ export class Monopoly3DScene {
       mesh.userData.tileId = tile.id;
       this.scene.add(mesh);
       this.tileMeshes.push(mesh);
+      this.tileById[tile.id] = mesh;
 
       if (tile.type === 'property' || tile.type === 'station' || tile.type === 'utility') {
         const bar = new THREE.Mesh(
@@ -437,6 +450,261 @@ export class Monopoly3DScene {
     this.scene.add(this.activeHalo);
   }
 
+  buildJailEffects() {
+    const tr = this.getTileTransform(10);
+    this.jailBasePos = new THREE.Vector3(tr.x + 0.35, BOARD_TOP_Y, tr.z - 0.13);
+
+    const cage = new THREE.Group();
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.86, roughness: 0.28 });
+    const warnMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.45, roughness: 0.35 });
+    const W = 0.92;
+    const H = 0.92;
+    const barGeo = new THREE.CylinderGeometry(0.018, 0.018, H, 8);
+    const frameH = new THREE.BoxGeometry(W + 0.06, 0.055, 0.055);
+    const frameV = new THREE.BoxGeometry(0.055, 0.055, W + 0.06);
+
+    // Top & bottom iron perimeter frames
+    [0.03, H].forEach((y) => {
+      [-W / 2, W / 2].forEach((z) => {
+        const m = new THREE.Mesh(frameH, ironMat);
+        m.position.set(0, y, z); m.castShadow = true; cage.add(m);
+      });
+      [-W / 2, W / 2].forEach((x) => {
+        const m = new THREE.Mesh(frameV, ironMat);
+        m.position.set(x, y, 0); m.castShadow = true; cage.add(m);
+      });
+    });
+
+    // Vertical detention bars around all 4 sides
+    const offsets = [-W / 2, -W / 4, 0, W / 4, W / 2];
+    offsets.forEach((o) => {
+      [-W / 2, W / 2].forEach((edge) => {
+        const b1 = new THREE.Mesh(barGeo, ironMat);
+        b1.position.set(o, H / 2, edge); b1.castShadow = true; cage.add(b1);
+        if (Math.abs(o) < W / 2 - 0.01) {
+          const b2 = new THREE.Mesh(barGeo, ironMat);
+          b2.position.set(edge, H / 2, o); b2.castShadow = true; cage.add(b2);
+        }
+      });
+    });
+
+    // Glowing orange detention top trim
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.07, 0.14), warnMat);
+    cap.position.set(0, H + 0.06, W / 2);
+    cage.add(cap);
+
+    // Flashing red & orange/blue police/detention siren domes on top of the cage
+    this.jailSirenGroup = new THREE.Group();
+    this.jailSirenGroup.position.set(0, H + 0.16, 0);
+    const domeL = new THREE.Mesh(
+      new THREE.SphereGeometry(0.08, 12, 10),
+      new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xff2222, emissiveIntensity: 2.2 })
+    );
+    domeL.position.x = -0.18;
+    const domeR = new THREE.Mesh(
+      new THREE.SphereGeometry(0.08, 12, 10),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 2.2 })
+    );
+    domeR.position.x = 0.18;
+    this.jailSirenLightR = new THREE.PointLight(0xff2222, 0, 5.5);
+    this.jailSirenLightR.position.set(-0.2, 0.35, 0);
+    this.jailSirenLightB = new THREE.PointLight(0x38bdf8, 0, 5.5);
+    this.jailSirenLightB.position.set(0.2, 0.35, 0);
+    this.jailSirenGroup.add(domeL, domeR, this.jailSirenLightR, this.jailSirenLightB);
+    this.jailSirenGroup.visible = false;
+    cage.add(this.jailSirenGroup);
+
+    cage.position.copy(this.jailBasePos);
+    cage.visible = false;
+    this.scene.add(cage);
+    this.jailCage = cage;
+  }
+
+  buildClubSpotlights() {
+    const g = new THREE.Group();
+    const coneGeo = new THREE.ConeGeometry(1.15, 4.4, 20, 1, true);
+    coneGeo.translate(0, -2.2, 0);
+    this.clubBeamMat1 = new THREE.MeshBasicMaterial({
+      color: 0xfacc15, transparent: true, opacity: 0, side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    this.clubBeamMat2 = new THREE.MeshBasicMaterial({
+      color: 0xec4899, transparent: true, opacity: 0, side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    this.clubBeam1 = new THREE.Mesh(coneGeo, this.clubBeamMat1);
+    this.clubBeam1.position.set(-0.55, 4.4, 0);
+    this.clubBeam2 = new THREE.Mesh(coneGeo, this.clubBeamMat2);
+    this.clubBeam2.position.set(0.55, 4.4, 0);
+    g.add(this.clubBeam1, this.clubBeam2);
+    g.visible = false;
+    this.scene.add(g);
+    this.clubSpotlightGroup = g;
+  }
+
+  triggerJailSlam() {
+    this.jailCage.visible = true;
+    this.jailCage.position.set(this.jailBasePos.x, BOARD_TOP_Y + 4.4, this.jailBasePos.z);
+    this.jailCage.rotation.set(0, 0, 0);
+    this.jailAnim = { mode: 'slam', elapsed: 0, duration: 0.62 };
+    this.jailSirenTimer = 2.8;
+    this.jailSirenGroup.visible = true;
+    if (this.cameraMode === 'auto') this.focusCameraOnTile(10);
+  }
+
+  triggerJailShake() {
+    this.jailCage.visible = true;
+    this.jailAnim = { mode: 'shake', elapsed: 0, duration: 0.65 };
+    this.jailSirenTimer = Math.max(this.jailSirenTimer, 1.1);
+    this.jailSirenGroup.visible = true;
+  }
+
+  triggerJailEscape(stillHasPrisoners = false) {
+    this.spawnShockwave(this.jailBasePos, 0x22c55e, 3.0);
+    this.spawnBurst(new THREE.Vector3(this.jailBasePos.x, BOARD_TOP_Y + 0.85, this.jailBasePos.z), 0xfacc15, 26);
+    if (!stillHasPrisoners) {
+      this.jailAnim = { mode: 'lift', elapsed: 0, duration: 0.7 };
+    }
+  }
+
+  triggerClubParty(tileId) {
+    const tr = this.getTileTransform(tileId);
+    const palettes = {
+      5:  [0xfacc15, 0xf59e0b], // Privé gold VIP
+      15: [0x22d3ee, 0xec4899], // La B3 neon cyan + magenta
+      25: [0xc084fc, 0x38bdf8]  // Club Kristal crystal violet + ice blue
+    };
+    const [c1, c2] = palettes[tileId] || [0xfacc15, 0xec4899];
+    this.clubBeamMat1.color.setHex(c1);
+    this.clubBeamMat2.color.setHex(c2);
+    this.clubSpotlightGroup.position.set(tr.x, BOARD_TOP_Y, tr.z);
+    this.clubSpotlightGroup.visible = true;
+    this.clubPartyAnim = { elapsed: 0, duration: 2.8 };
+    this.spawnShockwave(new THREE.Vector3(tr.x, BOARD_TOP_Y, tr.z), c1, 2.8);
+    setTimeout(() => this.spawnShockwave(new THREE.Vector3(tr.x, BOARD_TOP_Y, tr.z), c2, 3.2), 220);
+    this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.7, tr.z), c1, 20);
+    this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.9, tr.z), c2, 16);
+  }
+
+  triggerCardDraw3D(isChance, onDone) {
+    if (this.cardAnim && this.cardAnim.mesh) {
+      this.scene.remove(this.cardAnim.mesh);
+    }
+    const col = isChance ? 0xf97316 : 0xfacc15;
+    const cardMesh = new THREE.Mesh(
+      new RoundedBoxGeometry(0.95, 0.04, 0.62, 1, 0.01),
+      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.45, roughness: 0.25 })
+    );
+    const start = new THREE.Vector3(isChance ? 2.2 : -2.2, BOARD_TOP_Y + 0.28, isChance ? -2.2 : 2.2);
+    cardMesh.position.copy(start);
+    this.scene.add(cardMesh);
+    this.spawnBurst(start.clone().add(new THREE.Vector3(0, 0.2, 0)), col, 16);
+    this.cardAnim = { mesh: cardMesh, start, elapsed: 0, duration: 0.68, onDone };
+  }
+
+  spawnShockwave(worldPos, colorHex = 0xfacc15, maxScale = 2.4) {
+    const mesh = new THREE.Mesh(
+      new THREE.RingGeometry(0.22, 0.34, 28),
+      new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+    );
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(worldPos.x, BOARD_TOP_Y + 0.03, worldPos.z);
+    this.scene.add(mesh);
+    this.shockwaves.push({ mesh, elapsed: 0, duration: 0.62, maxScale });
+  }
+
+  bounceTile(tileId, delay = 0) {
+    const mesh = this.tileById[tileId];
+    if (!mesh) return;
+    this.tileBounces.push({ mesh, baseY: BOARD_TOP_Y + 0.004, elapsed: -delay, duration: 0.46 });
+  }
+
+  celebratePurchase(tileId, colorHex) {
+    const tr = this.getTileTransform(tileId);
+    const pos = new THREE.Vector3(tr.x, BOARD_TOP_Y, tr.z);
+    this.bounceTile(tileId, 0);
+    this.spawnShockwave(pos, colorHex, 2.5);
+    this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.55, tr.z), colorHex, 20);
+  }
+
+  celebrateMonopoly(tileIds, colorHex) {
+    tileIds.forEach((id, idx) => {
+      this.bounceTile(id, idx * 0.12);
+      setTimeout(() => {
+        const tr = this.getTileTransform(id);
+        this.spawnShockwave(new THREE.Vector3(tr.x, BOARD_TOP_Y, tr.z), colorHex, 2.9);
+        this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.65, tr.z), 0xfacc15, 22);
+      }, idx * 140);
+    });
+  }
+
+  spawnMoneyTransfer(fromPos, toPos, count = 7, colorHex = 0x22c55e) {
+    const geo = new THREE.BoxGeometry(0.32, 0.014, 0.16);
+    for (let i = 0; i < count; i++) {
+      const mat = new THREE.MeshStandardMaterial({
+        color: i % 3 === 0 ? 0xfacc15 : colorHex,
+        emissive: colorHex,
+        emissiveIntensity: 0.25,
+        roughness: 0.35
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.copy(fromPos);
+      mesh.visible = false;
+      this.scene.add(mesh);
+      this.flyingBills.push({
+        mesh,
+        start: fromPos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.35, 0.35, (Math.random() - 0.5) * 0.35)),
+        end: toPos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.35, 0.35, (Math.random() - 0.5) * 0.35)),
+        peak: 1.9 + Math.random() * 1.1,
+        elapsed: -i * 0.065,
+        duration: 0.72 + Math.random() * 0.16,
+        spinX: (Math.random() - 0.5) * 10,
+        spinY: (Math.random() - 0.5) * 9,
+        spinZ: (Math.random() - 0.5) * 10
+      });
+    }
+  }
+
+  spawnCoinFountain(tileId, count = 16) {
+    const tr = this.getTileTransform(tileId);
+    const geo = new THREE.CylinderGeometry(0.11, 0.11, 0.032, 12);
+    const origin = new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.35, tr.z);
+    for (let i = 0; i < count; i++) {
+      const mat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.88, roughness: 0.18, emissive: 0xca8a04, emissiveIntensity: 0.25 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.copy(origin);
+      this.scene.add(mesh);
+      const a = Math.random() * Math.PI * 2;
+      const spd = 0.9 + Math.random() * 1.7;
+      this.flyingCoins.push({
+        mesh,
+        vel: new THREE.Vector3(Math.cos(a) * spd, 3.2 + Math.random() * 2.2, Math.sin(a) * spd),
+        life: 0,
+        maxLife: 1.15 + Math.random() * 0.35
+      });
+    }
+    this.spawnShockwave(new THREE.Vector3(tr.x, BOARD_TOP_Y, tr.z), 0xfacc15, 2.7);
+  }
+
+  getPlayerWorldPos(playerId) {
+    const m = this.tokenMeshes[playerId];
+    return m ? m.position.clone() : new THREE.Vector3(0, BOARD_TOP_Y + 0.4, 0);
+  }
+
+  getTileWorldPos(tileId) {
+    const tr = this.getTileTransform(tileId);
+    return new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.55, tr.z);
+  }
+
+  projectToScreen(worldPos) {
+    const v = worldPos.clone().project(this.camera);
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    return {
+      x: rect.left + (v.x * 0.5 + 0.5) * rect.width,
+      y: rect.top + (-v.y * 0.5 + 0.5) * rect.height
+    };
+  }
+
   createTokenMesh(tokenIdx, colorHex) {
     const def = TOKEN_CATALOG[tokenIdx] || TOKEN_CATALOG[0];
     const g = new THREE.Group();
@@ -489,6 +757,7 @@ export class Monopoly3DScene {
   }
 
   syncPlayers(players, activePlayerId) {
+    this.activePlayerId = activePlayerId;
     const existingIds = new Set(players.map(p => p.id));
     Object.keys(this.tokenMeshes).forEach((k) => {
       if (!existingIds.has(Number(k))) {
@@ -498,18 +767,24 @@ export class Monopoly3DScene {
     });
 
     const slotMap = {};
+    let anyInJail = false;
     players.forEach((p) => {
       if (p.bankrupt) {
         if (this.tokenMeshes[p.id]) this.tokenMeshes[p.id].visible = false;
         return;
       }
+      if (p.inJail) anyInJail = true;
       if (!this.tokenMeshes[p.id]) {
         const mesh = this.createTokenMesh(p.tokenIdx, p.hex);
-        mesh.position.copy(this.getSlotPosition(p.pos, p.inJail, 0));
+        const startPos = this.getSlotPosition(p.pos, p.inJail, 0);
+        mesh.position.copy(startPos);
+        mesh.userData.basePos = startPos.clone();
         this.scene.add(mesh);
         this.tokenMeshes[p.id] = mesh;
       }
       this.tokenMeshes[p.id].visible = true;
+      this.tokenMeshes[p.id].userData.inJail = !!p.inJail;
+      this.tokenMeshes[p.id].userData.playerId = p.id;
       const key = `${p.pos}_${p.inJail ? 'J' : 'N'}`;
       if (!slotMap[key]) slotMap[key] = [];
       slotMap[key].push(p);
@@ -520,17 +795,30 @@ export class Monopoly3DScene {
         const mesh = this.tokenMeshes[p.id];
         if (!this.isPlayerHopping(p.id)) {
           const target = this.getSlotPosition(p.pos, p.inJail, idx);
-          mesh.position.lerp(target, 0.35);
-          if (mesh.position.distanceTo(target) < 0.02) mesh.position.copy(target);
+          mesh.userData.basePos = target.clone();
+          if (!p.inJail) {
+            mesh.position.lerp(target, 0.35);
+            if (mesh.position.distanceTo(target) < 0.02) mesh.position.copy(target);
+          } else {
+            mesh.position.x = target.x;
+            mesh.position.z = target.z;
+          }
         }
       });
     });
 
+    // Keep 3D iron jail cage visible whenever anyone is detained in IES Gonzalo Nazareno
+    if (this.jailCage && !this.jailAnim) {
+      this.jailCage.visible = anyInJail;
+      if (anyInJail) this.jailCage.position.copy(this.jailBasePos);
+    }
+
     const activeP = players.find(p => p.id === activePlayerId && !p.bankrupt);
     if (activeP && this.tokenMeshes[activeP.id]) {
       this.activeHalo.visible = true;
+      this.activeHalo.material.color.setHex(activeP.hex);
       const mp = this.tokenMeshes[activeP.id].position;
-      this.activeHalo.position.set(mp.x, BOARD_TOP_Y + 0.025, mp.z);
+      this.activeHalo.position.set(mp.x, BOARD_TOP_Y + 0.028, mp.z);
     } else {
       this.activeHalo.visible = false;
     }
@@ -569,7 +857,8 @@ export class Monopoly3DScene {
     const longMove = isLongJump || inJail || dist > 2.6;
     const duration = longMove ? 0.85 : 0.36;
     const peak = longMove ? 1.85 : 0.56;
-    this.hopAnims.push({ playerId, mesh, start, end, elapsed: 0, duration, peak, onDone });
+    const dirYaw = Math.atan2(end.x - start.x, end.z - start.z);
+    this.hopAnims.push({ playerId, mesh, start, end, dirYaw, elapsed: 0, duration, peak, onDone });
   }
 
   focusCameraOnTile(tileId) {
@@ -844,12 +1133,205 @@ export class Monopoly3DScene {
       }
     });
 
+    // Living 3D Tokens (Monopoly Plus idle personality + pacing prisoners inside IES Gonzalo Nazareno!)
     Object.values(this.tokenMeshes).forEach(g => {
       g.children.forEach(c => { if (c.userData.spin) c.rotation.y = t * 2.2; });
+      if (!g.visible || this.isPlayerHopping(g.userData.playerId)) return;
+      const base = g.userData.basePos;
+      if (g.userData.inJail && base) {
+        // Impatient prisoner rocking & little frustrated hops behind the iron bars!
+        const phase = t * 3.4 + (g.userData.playerId || 0) * 1.7;
+        g.position.x = base.x + Math.sin(phase) * 0.06;
+        g.position.z = base.z + Math.cos(phase * 0.7) * 0.04;
+        g.position.y = BOARD_TOP_Y + Math.max(0, Math.sin(phase * 2.2)) * 0.075;
+        g.rotation.z = Math.sin(phase * 2.2) * 0.14;
+        g.rotation.y = Math.sin(phase * 0.8) * 0.55;
+      } else if (g.userData.playerId === this.activePlayerId && base) {
+        // Active player's piece gently bobs & breathes waiting for your move
+        g.position.y = BOARD_TOP_Y + (Math.sin(t * 3.8) * 0.5 + 0.5) * 0.07;
+        g.rotation.z = Math.sin(t * 2.1) * 0.045;
+      } else if (base) {
+        g.position.y = BOARD_TOP_Y;
+        g.rotation.z *= 0.85;
+      }
     });
     if (this.activeHalo.visible) {
-      const s = 1 + Math.sin(t * 5) * 0.1;
+      const s = 1 + Math.sin(t * 5) * 0.12;
       this.activeHalo.scale.set(s, s, 1);
+      if (this.activePlayerId !== null && this.tokenMeshes[this.activePlayerId]) {
+        const mp = this.tokenMeshes[this.activePlayerId].position;
+        this.activeHalo.position.set(mp.x, BOARD_TOP_Y + 0.028, mp.z);
+      }
+    }
+
+    // 3D Iron Jail Cage Slam / Rattle / Lift + Flashing Detention Sirens
+    if (this.jailAnim && this.jailCage) {
+      const j = this.jailAnim;
+      j.elapsed += dt;
+      const u = Math.min(1, j.elapsed / j.duration);
+      if (j.mode === 'slam') {
+        const drop = u < 0.72
+          ? Math.pow(u / 0.72, 2.2)
+          : 1 - Math.sin(((u - 0.72) / 0.28) * Math.PI) * 0.08;
+        this.jailCage.position.set(
+          this.jailBasePos.x,
+          THREE.MathUtils.lerp(BOARD_TOP_Y + 4.4, BOARD_TOP_Y, drop),
+          this.jailBasePos.z
+        );
+        if (u >= 0.72 && !j.impacted) {
+          j.impacted = true;
+          this.spawnShockwave(this.jailBasePos, 0xf97316, 2.8);
+          this.spawnBurst(new THREE.Vector3(this.jailBasePos.x, BOARD_TOP_Y + 0.2, this.jailBasePos.z), 0xf97316, 18);
+        }
+        if (u >= 1) {
+          this.jailCage.position.copy(this.jailBasePos);
+          this.jailAnim = null;
+        }
+      } else if (j.mode === 'shake') {
+        const decay = 1 - u;
+        this.jailCage.position.x = this.jailBasePos.x + Math.sin(u * Math.PI * 12) * 0.09 * decay;
+        this.jailCage.rotation.z = Math.sin(u * Math.PI * 12) * 0.08 * decay;
+        if (u >= 1) {
+          this.jailCage.position.copy(this.jailBasePos);
+          this.jailCage.rotation.set(0, 0, 0);
+          this.jailAnim = null;
+        }
+      } else if (j.mode === 'lift') {
+        const ease = u * u;
+        this.jailCage.position.y = BOARD_TOP_Y + ease * 5.2;
+        this.jailCage.rotation.y = ease * 1.4;
+        if (u >= 1) {
+          this.jailCage.visible = false;
+          this.jailCage.position.copy(this.jailBasePos);
+          this.jailCage.rotation.set(0, 0, 0);
+          this.jailAnim = null;
+        }
+      }
+    }
+    if (this.jailSirenTimer > 0 && this.jailSirenGroup) {
+      this.jailSirenTimer = Math.max(0, this.jailSirenTimer - dt);
+      this.jailSirenGroup.rotation.y = t * 9.0;
+      const flash = Math.sin(t * 22) > 0;
+      this.jailSirenLightR.intensity = flash ? 3.8 : 0.3;
+      this.jailSirenLightB.intensity = flash ? 0.3 : 3.8;
+      if (this.jailSirenTimer <= 0) {
+        this.jailSirenLightR.intensity = 0;
+        this.jailSirenLightB.intensity = 0;
+        this.jailSirenGroup.visible = false;
+      }
+    }
+
+    // 3D Club VIP Party Sweeping Spotlights (Privé, La B3, Club Kristal)
+    if (this.clubPartyAnim && this.clubSpotlightGroup) {
+      this.clubPartyAnim.elapsed += dt;
+      const u = Math.min(1, this.clubPartyAnim.elapsed / this.clubPartyAnim.duration);
+      const fade = u < 0.15 ? u / 0.15 : u > 0.8 ? (1 - u) / 0.2 : 1;
+      this.clubBeamMat1.opacity = fade * 0.34;
+      this.clubBeamMat2.opacity = fade * 0.34;
+      this.clubBeam1.rotation.z = Math.sin(t * 5.2) * 0.42;
+      this.clubBeam1.rotation.x = Math.cos(t * 3.8) * 0.28;
+      this.clubBeam2.rotation.z = -Math.sin(t * 5.2 + 0.8) * 0.42;
+      this.clubBeam2.rotation.x = -Math.cos(t * 3.8 + 0.8) * 0.28;
+      if (u >= 1) {
+        this.clubSpotlightGroup.visible = false;
+        this.clubPartyAnim = null;
+      }
+    }
+
+    // 3D Flying Chance / Caja Nazarena Card
+    if (this.cardAnim) {
+      const c = this.cardAnim;
+      c.elapsed += dt;
+      const u = Math.min(1, c.elapsed / c.duration);
+      const ease = 1 - Math.pow(1 - u, 3);
+      c.mesh.position.set(
+        THREE.MathUtils.lerp(c.start.x, 0, ease),
+        BOARD_TOP_Y + 0.3 + Math.sin(u * Math.PI * 0.82) * 3.8,
+        THREE.MathUtils.lerp(c.start.z, 1.4, ease)
+      );
+      c.mesh.rotation.y = ease * Math.PI * 3;
+      c.mesh.rotation.x = ease * Math.PI * 0.45;
+      const sc = 1 + ease * 0.9;
+      c.mesh.scale.set(sc, sc, sc);
+      if (u >= 1) {
+        this.scene.remove(c.mesh);
+        c.mesh.geometry.dispose();
+        c.mesh.material.dispose();
+        const cb = c.onDone;
+        this.cardAnim = null;
+        if (cb) cb();
+      }
+    }
+
+    // 3D Expanding Shockwave Rings
+    for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+      const sw = this.shockwaves[i];
+      sw.elapsed += dt;
+      const u = Math.min(1, sw.elapsed / sw.duration);
+      const ease = 1 - Math.pow(1 - u, 2.5);
+      const sc = 0.7 + ease * sw.maxScale;
+      sw.mesh.scale.set(sc, sc, 1);
+      sw.mesh.material.opacity = (1 - u) * 0.85;
+      if (u >= 1) {
+        this.scene.remove(sw.mesh);
+        sw.mesh.geometry.dispose();
+        sw.mesh.material.dispose();
+        this.shockwaves.splice(i, 1);
+      }
+    }
+
+    // 3D Tile Bounce Celebration
+    for (let i = this.tileBounces.length - 1; i >= 0; i--) {
+      const tb = this.tileBounces[i];
+      tb.elapsed += dt;
+      if (tb.elapsed < 0) continue;
+      const u = Math.min(1, tb.elapsed / tb.duration);
+      tb.mesh.position.y = tb.baseY + Math.sin(u * Math.PI) * 0.24;
+      if (u >= 1) {
+        tb.mesh.position.y = tb.baseY;
+        this.tileBounces.splice(i, 1);
+      }
+    }
+
+    // 3D Flying Monopoly Banknotes
+    for (let i = this.flyingBills.length - 1; i >= 0; i--) {
+      const b = this.flyingBills[i];
+      b.elapsed += dt;
+      if (b.elapsed < 0) continue;
+      b.mesh.visible = true;
+      const u = Math.min(1, b.elapsed / b.duration);
+      const smooth = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      b.mesh.position.lerpVectors(b.start, b.end, smooth);
+      b.mesh.position.y += Math.sin(u * Math.PI) * b.peak;
+      b.mesh.rotation.x += b.spinX * dt;
+      b.mesh.rotation.y += b.spinY * dt;
+      b.mesh.rotation.z += b.spinZ * dt;
+      if (u >= 1) {
+        this.scene.remove(b.mesh);
+        b.mesh.material.dispose();
+        this.flyingBills.splice(i, 1);
+      }
+    }
+
+    // 3D Spinning Gold Coins Fountain
+    for (let i = this.flyingCoins.length - 1; i >= 0; i--) {
+      const c = this.flyingCoins[i];
+      c.life += dt;
+      c.vel.y -= 10.5 * dt;
+      c.mesh.position.addScaledVector(c.vel, dt);
+      c.mesh.rotation.x += 12 * dt;
+      c.mesh.rotation.z += 7 * dt;
+      if (c.mesh.position.y < BOARD_TOP_Y + 0.04) {
+        c.mesh.position.y = BOARD_TOP_Y + 0.04;
+        c.vel.y *= -0.45;
+        c.vel.x *= 0.72;
+        c.vel.z *= 0.72;
+      }
+      if (c.life >= c.maxLife) {
+        this.scene.remove(c.mesh);
+        c.mesh.material.dispose();
+        this.flyingCoins.splice(i, 1);
+      }
     }
 
     if (this.diceAnim) {
@@ -897,11 +1379,17 @@ export class Monopoly3DScene {
       const smoothU = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
       h.mesh.position.lerpVectors(h.start, h.end, smoothU);
       h.mesh.position.y = BOARD_TOP_Y + Math.sin(u * Math.PI) * h.peak;
+      if (h.dirYaw !== undefined) {
+        h.mesh.rotation.y = h.dirYaw;
+      }
+      h.mesh.rotation.x = Math.sin(u * Math.PI) * 0.16;
       const stretch = 1 + Math.sin(u * Math.PI) * 0.11;
       h.mesh.scale.set(1 / Math.sqrt(stretch), stretch, 1 / Math.sqrt(stretch));
       if (u >= 1) {
         h.mesh.position.copy(h.end);
+        h.mesh.rotation.x = 0;
         h.mesh.scale.set(1, 1, 1);
+        this.spawnShockwave(h.end, 0xffffff, 1.05);
         this.hopAnims.splice(i, 1);
         if (h.onDone) h.onDone();
       }
