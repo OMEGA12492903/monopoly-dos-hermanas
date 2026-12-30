@@ -2647,10 +2647,12 @@ function renderSetupPlayers() {
     row.className = 'mp-lobby-slot';
     row.style.borderColor = colObj.color;
 
+    const chosenTk = TOKEN_CATALOG[p.tokenIdx] || TOKEN_CATALOG[0];
+
     const tokenButtons = TOKEN_CATALOG.map((t, idx) => `
       <button type="button" onclick="window.app.setToken(${i}, ${idx})"
         class="mp-token-opt ${p.tokenIdx === idx ? 'active' : ''}"
-        style="background:${colObj.color}" title="${escapeHtml(t.label)}">
+        style="background:${colObj.color}" title="${escapeHtml(t.label)}" aria-label="${escapeHtml(t.label)}">
         ${renderTokenIcon(t.id)}
       </button>
     `).join('');
@@ -2668,6 +2670,10 @@ function renderSetupPlayers() {
         <button type="button" onclick="window.app.toggleBot(${i})" class="mp-role-pill ${p.isBot ? '' : 'human'}">
           ${p.isBot ? 'CPU' : 'Humano'}
         </button>
+      </div>
+      <div class="mp-token-head">
+        <span class="mp-token-head-k">Peón</span>
+        <span class="mp-token-head-v">${escapeHtml(chosenTk.label)}</span>
       </div>
       <div class="mp-token-picker">${tokenButtons}</div>
       <div class="mp-color-picker">

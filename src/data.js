@@ -103,10 +103,16 @@ export const PLAYER_COLORS = [
 ];
 
 export const TOKEN_CATALOG = [
-  { id: 'olive',  emoji: '🫒', label: 'Aceituna 3D',   color: '#2ca657', hex: 0x2ca657 },
-  { id: 'disco',  emoji: '🪩', label: 'Bola Disco 3D', color: '#4c8ed1', hex: 0x4c8ed1 },
-  { id: 'car',    emoji: '🏎️', label: 'Deportivo 3D',  color: '#7564b3', hex: 0x7564b3 },
-  { id: 'crown',  emoji: '👑', label: 'Corona Oro 3D', color: '#cc6690', hex: 0xcc6690 },
-  { id: 'guitar', emoji: '🎸', label: 'Guitarra 3D',   color: '#df8330', hex: 0xdf8330 },
-  { id: 'bag',    emoji: '🎒', label: 'Mochila IES 3D',color: '#2ba0a3', hex: 0x2ba0a3 }
+  { id: 'tophat',  emoji: '🎩', label: 'Sombrero de Copa', color: '#2ca657', hex: 0x2ca657 },
+  { id: 'dog',     emoji: '🐕', label: 'Perrito Scottie',  color: '#4c8ed1', hex: 0x4c8ed1 },
+  { id: 'car',     emoji: '🏎️', label: 'Coche Clásico',    color: '#7564b3', hex: 0x7564b3 },
+  { id: 'ship',    emoji: '🚢', label: 'Barco Acorazado',  color: '#cc6690', hex: 0xcc6690 },
+  { id: 'boot',    emoji: '🥾', label: 'Bota Clásica',     color: '#df8330', hex: 0xdf8330 },
+  { id: 'thimble', emoji: '🪡', label: 'Dedal de Plata',   color: '#2ba0a3', hex: 0x2ba0a3 },
+  { id: 'cat',     emoji: '🐈', label: 'Gato',             color: '#2ca657', hex: 0x2ca657 },
+  { id: 'penguin', emoji: '🐧', label: 'Pingüino',         color: '#4c8ed1', hex: 0x4c8ed1 },
+  { id: 'duck',    emoji: '🦆', label: 'Patito',           color: '#7564b3', hex: 0x7564b3 },
+  { id: 'dino',    emoji: '🦖', label: 'T-Rex',            color: '#cc6690', hex: 0xcc6690 },
+  { id: 'olive',   emoji: '🫒', label: 'Aceituna Nazarena',color: '#df8330', hex: 0xdf8330 },
+  { id: 'disco',   emoji: '🪩', label: 'Bola Disco',       color: '#2ba0a3', hex: 0x2ba0a3 }
 ];

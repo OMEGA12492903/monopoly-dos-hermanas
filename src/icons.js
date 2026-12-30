@@ -39,18 +39,27 @@ export const ICONS = {
   miniJailCard: `<svg viewBox="0 0 18 12" fill="none" class="mp-jail-slot-svg"><rect x="1" y="1" width="16" height="10" rx="1.8" stroke="currentColor" stroke-width="1.4" fill="currentColor" fill-opacity="0.16"/><line x1="4.5" y1="6" x2="11" y2="6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><polyline points="9 3.6 11.6 6 9 8.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 };
 
-// Crisp bespoke silhouettes for the 6 sculpted 3D player tokens (replaces emojis in HUD & Lobby)
+// Crisp bespoke silhouettes for all 12 sculpted 3D Monopoly & Dos Hermanas player tokens
 export const TOKEN_SVGS = {
+  tophat: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.2 4.5h9.6l-.9 9.7H8.1L7.2 4.5zm.5 11h8.6v1.6H7.7v-1.6zm-4.7 2.2c0-.9.9-1.5 2.4-1.5h13.2c1.5 0 2.4.6 2.4 1.5s-.9 1.6-2.4 1.6H5.4c-1.5 0-2.4-.7-2.4-1.6z"/></svg>`,
+  dog: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 4.2l1.6 3.1 2.9 1.1c.6.2.8.9.5 1.5l-.8 1.5c-.3.5-.9.8-1.5.6l-1.9-.5v6.8h-2.5v-3.2H9.2v3.2H6.7v-6.1l-2.4-2.1 1.4-1.5 2.1 1.3h6.4l1.1-2.5-.8-2.6 2-.6z"/></svg>`,
+  car: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.2 14.2l1.8-3.8c.5-1 1.5-1.6 2.6-1.6h6.8c1.4 0 2.7.7 3.4 1.9l1.3 2.1 1.4.5c.6.2 1 .8 1 1.4V16c0 .6-.4 1-1 1h-1.6a2.3 2.3 0 0 1-4.6 0H9.7a2.3 2.3 0 0 1-4.6 0H3.8c-.6 0-1-.4-1-1v-1.1c0-.3.1-.5.4-.7zm4.3-3.6l-.8 2.2h6.8l-1-2.2H7.5z"/></svg>`,
+  ship: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.5 5h2.2v3h1.6V6.2h2V8h2.2v2.7h1.8l1.6 3.1-2.6 4.7H4.9L2.2 14l2.1-3.3h2.4V8h3.8V5zm-6 14.8c2 .7 4 .7 6 0 2 .7 4 .7 6 0 1.4.5 2.8.6 4.2.2v1.6c-1.5.4-3 .3-4.2-.2-2 .7-4 .7-6 0-2 .7-4 .7-6 0-1.1.4-2.3.5-3.5.3v-1.6c1.2.2 2.4.1 3.5-.3z"/></svg>`,
+  boot: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 4h6.8v7.6l4.6 2.2c1.2.6 2 1.8 2 3.1V18H5.5V4h1zm-1.5 15h15.5v1.8H5V19z"/></svg>`,
+  thimble: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.6 5.2C8.4 4 10 3.3 12 3.3s3.6.7 4.4 1.9l2.1 11.9h-13L7.6 5.2zM4 18.2c0-.7.6-1.2 1.4-1.2h13.2c.8 0 1.4.5 1.4 1.2s-.6 1.3-1.4 1.3H5.4c-.8 0-1.4-.6-1.4-1.3z" fill-opacity="0.92"/><circle cx="10" cy="8.5" r="0.9" fill="#0f172a" fill-opacity="0.55"/><circle cx="14" cy="8.5" r="0.9" fill="#0f172a" fill-opacity="0.55"/><circle cx="12" cy="11.5" r="0.9" fill="#0f172a" fill-opacity="0.55"/><circle cx="9.2" cy="14" r="0.9" fill="#0f172a" fill-opacity="0.55"/><circle cx="14.8" cy="14" r="0.9" fill="#0f172a" fill-opacity="0.55"/></svg>`,
+  cat: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 4l2.2 2.4c.9-.3 1.9-.3 2.8 0L14.7 4l.8 3.6c1 1 1.5 2.4 1.3 4l.8 4.4c.8-.2 1.6-.9 1.6-2 0-.6-.2-1.1-.6-1.5l1.3-1.1c.7.7 1.1 1.7 1.1 2.7 0 2.3-1.8 4.1-4.2 4.1h-.4l-.2 1.8H6.8l-.6-5.2c-.3-2.5.4-4.7 1.7-6.3L7.5 4z"/></svg>`,
+  penguin: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2c2.5 0 4.3 1.8 4.5 4.2l2.1.9-2.1 1.1c1 1.7 1.6 3.8 1.5 6.2-.1 1.5-.9 2.8-2 3.5l1.3 1.1h-3.8l-.5-1.1h-2l-.5 1.1H6.7L8 19.1c-1.1-.7-1.9-2-2-3.5-.1-2.4.5-4.5 1.5-6.2-.1-3.5 1.8-6.2 4.5-6.2zm0 7.1c-1.6 0-2.7 2.1-2.7 4.4 0 1.8 1.1 3.1 2.7 3.1s2.7-1.3 2.7-3.1c0-2.3-1.1-4.4-2.7-4.4z"/></svg>`,
+  duck: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14.3 4.8a3.2 3.2 0 0 1 3.2 3.1l2.8.8-2.6 1.5c-.2.9-.7 1.7-1.5 2.2 1.5.9 2.4 2.2 2.4 3.7 0 2.5-2.6 4.1-6.5 4.1-4.2 0-7.5-1.9-8.1-5.2l-.8-2.5 3.1 1.3c.7-1.2 2-2 3.7-2.2-.3-.6-.4-1.3-.4-2 0-2.7 2-4.8 4.7-4.8z"/></svg>`,
+  dino: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.2 4h6.1c.9 0 1.7.7 1.7 1.6v2.1c0 .9-.7 1.6-1.6 1.6H16v1.3l2.2.8-.6 1.4-2.1-.6c-.1 1.7-.7 3.2-1.8 4.3v3.5h-2.5v-2.6H9.4V20H6.9v-3.8c-1.7-.4-3.1-1.4-4.1-2.9l1.4-1.1c.8.8 1.9 1.2 3 1.1 1.3-.1 2.3-1 3-2.5L11.5 7c.3-1.7 1-3 1.7-3z"/></svg>`,
   olive: `<svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="12" cy="13.2" rx="6.2" ry="7.6" transform="rotate(-18 12 13.2)"/><circle cx="14.2" cy="7.3" r="2.2" fill="#dc2626"/><path d="M12 4.5c2-2 5-2 6.5-.5-1.5 1.8-4 2.2-6.5.5z" fill="#bbf7d0"/></svg>`,
   disco: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8" fill="currentColor" fill-opacity="0.22"/><line x1="4.5" y1="12" x2="19.5" y2="12"/><line x1="5.8" y1="8.2" x2="18.2" y2="8.2"/><line x1="5.8" y1="15.8" x2="18.2" y2="15.8"/><ellipse cx="12" cy="12" rx="3.8" ry="8"/></svg>`,
-  car: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 14.5l1.6-4.4A2.2 2.2 0 0 1 7.7 8.7h8.6a2.2 2.2 0 0 1 2.1 1.4l1.6 4.4V18a1 1 0 0 1-1 1h-1.6a1.5 1.5 0 0 1-3 0H9.6a1.5 1.5 0 0 1-3 0H5a1 1 0 0 1-1-1v-3.5zm3.4-3.7l-.9 2.7h11l-.9-2.7H7.4z"/></svg>`,
   crown: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18l1.2-10-5.4 4.2L12 5l-4.8 7.2L1.8 8 3 18zm1 2.5h16v-1.5H4v1.5z"/></svg>`,
   guitar: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.8 3.2l2 2-1.8 1.8-1-1-3.9 3.9c.9 1.6.7 3.7-.7 5.1-1.3 1.3-3.1 1.6-4.6 1l-1.5 1.5c.8 1.6.5 3.6-.9 5-1.7 1.7-4.5 1.7-6.2 0s-1.7-4.5 0-6.2c1.4-1.4 3.4-1.7 5-.9l1.5-1.5c-.6-1.5-.3-3.3 1-4.6 1.4-1.4 3.5-1.6 5.1-.7l3.9-3.9-1-1 1.8-1.8z"/></svg>`,
   bag: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 5a3 3 0 0 1 6 0v1h1.5A3.5 3.5 0 0 1 20 9.5V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9.5A3.5 3.5 0 0 1 7.5 6H9V5zm2 1h2V5a1 1 0 1 0-2 0v1zm-3.5 7v4h9v-4h-9z"/></svg>`
 };
 
 export function renderTokenIcon(tokenId) {
-  return TOKEN_SVGS[tokenId] || TOKEN_SVGS.olive;
+  return TOKEN_SVGS[tokenId] || TOKEN_SVGS.tophat;
 }
 
 // Render crisp die face with pips (1..6) for the HUD dice readout

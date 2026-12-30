@@ -11,6 +11,7 @@ import {
   createSkyTexture
 } from './textures.js';
 import { buildCentralCity } from './city3d.js';
+import { createMonopolyTokenMesh } from './tokens3d.js';
 
 const TILE_W = 1.1;
 const CORNER_S = 1.65;
@@ -807,54 +808,7 @@ export class Monopoly3DScene {
   }
 
   createTokenMesh(tokenIdx, colorHex) {
-    const def = TOKEN_CATALOG[tokenIdx] || TOKEN_CATALOG[0];
-    const g = new THREE.Group();
-    const baseMat = new THREE.MeshStandardMaterial({ color: colorHex, metalness: 0.55, roughness: 0.2 });
-    const brassMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.92, roughness: 0.14 });
-
-    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.09, 20), baseMat);
-    ped.position.y = 0.045; ped.castShadow = true; g.add(ped);
-
-    if (def.id === 'olive') {
-      const olive = new THREE.Mesh(new THREE.SphereGeometry(0.18, 18, 14),
-        new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.16, metalness: 0.15 }));
-      olive.scale.set(0.88, 1.25, 0.88); olive.position.y = 0.29; olive.castShadow = true; g.add(olive);
-      g.add(new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10),
-        new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.28 })).translateY(0.48).translateZ(0.05));
-    } else if (def.id === 'disco') {
-      const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1),
-        new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1.0, roughness: 0.04, emissive: 0x7c3aed, emissiveIntensity: 0.35 }));
-      ball.position.y = 0.31; ball.castShadow = true; ball.userData.spin = true; g.add(ball);
-    } else if (def.id === 'car') {
-      const body = new THREE.Mesh(new RoundedBoxGeometry(0.24, 0.12, 0.44, 3, 0.03), baseMat);
-      body.position.y = 0.16; body.castShadow = true; g.add(body);
-      const cabin = new THREE.Mesh(new RoundedBoxGeometry(0.2, 0.1, 0.22, 2, 0.025),
-        new THREE.MeshStandardMaterial({ color: 0xbae6fd, metalness: 0.75, roughness: 0.1 }));
-      cabin.position.set(0, 0.25, -0.02); g.add(cabin);
-      const wMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 });
-      [[-0.12, 0.14], [0.12, 0.14], [-0.12, -0.14], [0.12, -0.14]].forEach(([wx, wz]) => {
-        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 10), wMat);
-        w.rotation.z = Math.PI / 2; w.position.set(wx, 0.11, wz); g.add(w);
-      });
-    } else if (def.id === 'crown') {
-      const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 0.16, 12), brassMat);
-      ring.position.y = 0.19; ring.castShadow = true; g.add(ring);
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * Math.PI * 2;
-        g.add(new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 6), brassMat).translateX(Math.cos(a) * 0.13).translateY(0.34).translateZ(Math.sin(a) * 0.13));
-      }
-      g.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.07), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.5 })).translateY(0.29));
-    } else if (def.id === 'guitar') {
-      const wood = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.4 });
-      const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.07, 16), wood);
-      b1.rotation.x = Math.PI / 2; b1.position.y = 0.21; b1.castShadow = true; g.add(b1);
-      g.add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.32, 0.04), new THREE.MeshStandardMaterial({ color: 0x451a03 })).translateY(0.42));
-    } else {
-      const pack = new THREE.Mesh(new RoundedBoxGeometry(0.24, 0.3, 0.16, 3, 0.04), baseMat);
-      pack.position.y = 0.24; pack.castShadow = true; g.add(pack);
-      g.add(new THREE.Mesh(new RoundedBoxGeometry(0.18, 0.12, 0.06, 2, 0.02), brassMat).translateY(0.19).translateZ(0.1));
-    }
-    return g;
+    return createMonopolyTokenMesh(tokenIdx, colorHex);
   }
 
   syncPlayers(players, activePlayerId) {
@@ -928,7 +882,10 @@ export class Monopoly3DScene {
 
   getSlotPosition(tileId, inJail, slotIndex) {
     const tr = this.getTileTransform(tileId);
-    const offsets = [[-0.22, -0.16], [0.22, -0.16], [-0.22, 0.22], [0.22, 0.22]];
+    const isCorner = tileId === 0 || tileId === 20 || tileId === 30;
+    const offsets = isCorner
+      ? [[-0.36, -0.32], [0.36, -0.32], [-0.36, 0.34], [0.36, 0.34]]
+      : [[-0.24, -0.18], [0.24, -0.18], [-0.24, 0.24], [0.24, 0.24]];
     let [ox, oz] = offsets[slotIndex % 4];
     if (tileId === 10) {
       if (inJail) {
