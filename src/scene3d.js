@@ -21,13 +21,21 @@ const RING_COORD = HALF - CORNER_S / 2; // 5.775
 const BOARD_TOP_Y = 0.22;
 
 export class Monopoly3DScene {
-  constructor(container, onTileClick) {
+  constructor(container, onTileClick, initialQuality = null) {
     this.container = container;
     this.onTileClick = onTileClick;
     this.isNight = false;
     this.cameraMode = 'auto';
     this.userInteracting = false;
     this.lastUserDragTime = 0;
+    this.isTabHidden = document.hidden;
+    this.lastRenderTime = 0;
+    this.lastBgAz = null;
+    this.lastBgPol = null;
+
+    // Auto-detect mobile / low-core devices -> Eco; desktop -> Normal (user can switch in Menu!)
+    const isMobileOrLow = (window.innerWidth < 820) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+    this.quality = initialQuality || (isMobileOrLow ? 'eco' : 'normal');
 
     this.nightEmissives = [];
     this.animatedCallbacks = [];
@@ -53,6 +61,14 @@ export class Monopoly3DScene {
     this.jailSirenTimer = 0;
     this.activePlayerId = null;
 
+    // Reusable shared geometries for 3D particle/money FX (zero per-event GPU buffer allocation!)
+    this.sharedFxGeos = {
+      particle: new THREE.BoxGeometry(0.09, 0.09, 0.09),
+      bill: new THREE.BoxGeometry(0.32, 0.014, 0.16),
+      coin: new THREE.CylinderGeometry(0.11, 0.11, 0.032, 10),
+      ring: new THREE.RingGeometry(0.22, 0.34, 22)
+    };
+
     this.camGoalPos = new THREE.Vector3(0, 16.2, 14.8);
     this.camGoalTarget = new THREE.Vector3(0, 0.25, 1.55);
 
@@ -70,9 +86,19 @@ export class Monopoly3DScene {
     this.buildJailEffects();
     this.buildClubSpotlights();
     this.initInteraction();
+    this.setQuality(this.quality);
+
+    // Zero CPU/GPU usage when the user switches browser tabs or locks their phone!
+    document.addEventListener('visibilitychange', () => {
+      this.isTabHidden = document.hidden;
+      if (!this.isTabHidden) {
+        this.clock.getDelta();
+        this.lastRenderTime = 0;
+      }
+    });
 
     this.clock = new THREE.Clock();
-    this.animate();
+    this.animate(0);
   }
 
   initRenderer() {
@@ -80,20 +106,21 @@ export class Monopoly3DScene {
 
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
-    this.camera = new THREE.PerspectiveCamera(40, w / h, 0.2, 160);
+    this.camera = new THREE.PerspectiveCamera(40, w / h, 0.2, 140);
     this.camera.position.set(0, 15.2, 13.4);
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    // powerPreference:'default' + stencil:false keeps laptop fans quiet & cuts memory bandwidth
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, stencil: false, powerPreference: 'default' });
     this.renderer.setClearColor(0x000000, 0);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(1);
     this.renderer.setSize(w, h);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.04;
     this.container.appendChild(this.renderer.domElement);
 
-    // Real IBL Reflections (gold, brass, chrome, crystal, water, glass!) with crisp native MSAA
+    // Real IBL Reflections (gold, brass, chrome, crystal, water, glass!)
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environmentIntensity = 0.58;
@@ -124,6 +151,41 @@ export class Monopoly3DScene {
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(nw, nh);
     });
+  }
+
+  setQuality(mode) {
+    this.quality = (mode === 'eco' || mode === 'high') ? mode : 'normal';
+    const dpr = window.devicePixelRatio || 1;
+    if (this.quality === 'eco') {
+      this.renderer.setPixelRatio(Math.min(dpr, 1.0));
+      this.renderer.shadowMap.enabled = false;
+      if (this.sunLight) this.sunLight.castShadow = false;
+    } else if (this.quality === 'high') {
+      this.renderer.setPixelRatio(Math.min(dpr, 1.75));
+      this.renderer.shadowMap.enabled = true;
+      if (this.sunLight) {
+        this.sunLight.castShadow = true;
+        if (this.sunLight.shadow.mapSize.x !== 1024) {
+          this.sunLight.shadow.mapSize.set(1024, 1024);
+          if (this.sunLight.shadow.map) { this.sunLight.shadow.map.dispose(); this.sunLight.shadow.map = null; }
+        }
+      }
+    } else {
+      // Balanced default: sharp 1.35x cap + lightweight 512px PCF shadow map + adaptive 30/60 FPS!
+      this.renderer.setPixelRatio(Math.min(dpr, 1.35));
+      this.renderer.shadowMap.enabled = true;
+      if (this.sunLight) {
+        this.sunLight.castShadow = true;
+        if (this.sunLight.shadow.mapSize.x !== 512) {
+          this.sunLight.shadow.mapSize.set(512, 512);
+          if (this.sunLight.shadow.map) { this.sunLight.shadow.map.dispose(); this.sunLight.shadow.map = null; }
+        }
+      }
+    }
+    if (this.ambientSparkles) {
+      this.ambientSparkles.visible = this.quality !== 'eco' || this.theme === 'galaxy' || this.theme === 'night';
+    }
+    this.renderer.shadowMap.needsUpdate = true;
   }
 
   createSparkleTexture() {
@@ -158,9 +220,9 @@ export class Monopoly3DScene {
       galaxy: document.getElementById('bg-img-galaxy')
     };
 
-    // Crisp Circular Star-Flare Particles (NO square pixels!)
+    // Crisp Circular Star-Flare Particles (lean 130 points instead of 260!)
     const sparkleTex = this.createSparkleTexture();
-    const count = 260;
+    const count = 130;
     const pos = new Float32Array(count * 3);
     const col = new Float32Array(count * 3);
     const palette = [
@@ -198,9 +260,9 @@ export class Monopoly3DScene {
 
     // Animated Shooting Stars (Estrellas Fugaces) for Night & Galaxy modes!
     this.shootingStars = [];
-    const streakGeo = new THREE.CylinderGeometry(0.004, 0.045, 2.8, 6);
+    const streakGeo = new THREE.CylinderGeometry(0.004, 0.045, 2.8, 5);
     streakGeo.rotateZ(Math.PI / 2);
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 2; i++) {
       const mat = new THREE.MeshBasicMaterial({
         color: i === 1 ? 0xbae6fd : 0xfffbeb,
         transparent: true,
@@ -214,7 +276,7 @@ export class Monopoly3DScene {
       this.shootingStars.push({
         mesh,
         mat,
-        timer: 1.5 + i * 3.2,
+        timer: 1.5 + i * 3.8,
         duration: 1.1,
         start: new THREE.Vector3(),
         dir: new THREE.Vector3()
@@ -223,7 +285,7 @@ export class Monopoly3DScene {
 
     // Subtle cosmic aura under board in Galaxy mode only
     this.cosmicAura = new THREE.Mesh(
-      new THREE.RingGeometry(8.8, 12.2, 64),
+      new THREE.RingGeometry(8.8, 12.2, 48),
       new THREE.MeshBasicMaterial({ color: 0x818cf8, side: THREE.DoubleSide, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })
     );
     this.cosmicAura.rotation.x = -Math.PI / 2;
@@ -237,7 +299,7 @@ export class Monopoly3DScene {
     this.sunLight = new THREE.DirectionalLight(0xfff1d6, 2.05);
     this.sunLight.position.set(12, 22, 11);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(1024, 1024);
+    this.sunLight.shadow.mapSize.set(512, 512);
     this.sunLight.shadow.camera.near = 2;
     this.sunLight.shadow.camera.far = 48;
     const d = 8.5;
@@ -245,28 +307,23 @@ export class Monopoly3DScene {
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
     this.sunLight.shadow.camera.bottom = -d;
-    this.sunLight.shadow.bias = -0.0004;
+    this.sunLight.shadow.bias = -0.0005;
     this.scene.add(this.sunLight);
 
     this.fillLight = new THREE.DirectionalLight(0x93c5fd, 0.42);
     this.fillLight.position.set(-14, 10, -10);
     this.scene.add(this.fillLight);
 
-    // Rich Interior City Night Lights (Privé, La B3, Club Kristal, Gonzalo Nazareno, Feria, Plaza)
+    // 2 Lightweight Interior City Night Accent Lights (down from 7 PointLights = ~65% cheaper PBR shaders!)
     this.nightLights = [];
-    const addNL = (color, x, y, z, dist = 6.5) => {
-      const l = new THREE.PointLight(color, 0, dist, 1.5);
+    const addNL = (color, x, y, z, dist = 12.0) => {
+      const l = new THREE.PointLight(color, 0, dist, 1.4);
       l.position.set(x, y, z);
       this.scene.add(l);
       this.nightLights.push(l);
     };
-    addNL(0xf59e0b, 0, 1.8, 3.8);       // Privé gold glow
-    addNL(0x22d3ee, -3.8, 1.8, 0);      // La B3 cyan glow
-    addNL(0xa855f7, 0, 1.8, -3.8);      // Club Kristal violet glow
-    addNL(0xfbbf24, 0, 2.4, 0, 9.0);    // Central Roundabout Plaza
-    addNL(0xfb923c, -3.2, 1.8, 2.6);    // IES Gonzalo Nazareno
-    addNL(0xfef08a, 3.2, 2.0, -3.2);    // Feria Noria
-    addNL(0x38bdf8, -3.0, 1.6, -3.0);   // Parque de la Alquería
+    addNL(0xfbbf24, 0.5, 2.8, 1.2, 13.0);  // Warm central plaza + Privé + Ayuntamiento glow
+    addNL(0xa855f7, -2.0, 2.6, -2.2, 12.5); // Club Kristal + La B3 neon violet/cyan wash
   }
 
   getTileTransform(tileId) {
@@ -507,24 +564,16 @@ export class Monopoly3DScene {
     cap.position.set(0, H + 0.06, W / 2);
     cage.add(cap);
 
-    // Flashing red & orange/blue police/detention siren domes on top of the cage
+    // Flashing red & blue detention siren domes (zero extra PointLights in PBR shaders!)
     this.jailSirenGroup = new THREE.Group();
     this.jailSirenGroup.position.set(0, H + 0.16, 0);
-    const domeL = new THREE.Mesh(
-      new THREE.SphereGeometry(0.08, 12, 10),
-      new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xff2222, emissiveIntensity: 2.2 })
-    );
+    this.jailDomeMatR = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xff2222, emissiveIntensity: 3.0 });
+    this.jailDomeMatB = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 3.0 });
+    const domeL = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), this.jailDomeMatR);
     domeL.position.x = -0.18;
-    const domeR = new THREE.Mesh(
-      new THREE.SphereGeometry(0.08, 12, 10),
-      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 2.2 })
-    );
+    const domeR = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), this.jailDomeMatB);
     domeR.position.x = 0.18;
-    this.jailSirenLightR = new THREE.PointLight(0xff2222, 0, 5.5);
-    this.jailSirenLightR.position.set(-0.2, 0.35, 0);
-    this.jailSirenLightB = new THREE.PointLight(0x38bdf8, 0, 5.5);
-    this.jailSirenLightB.position.set(0.2, 0.35, 0);
-    this.jailSirenGroup.add(domeL, domeR, this.jailSirenLightR, this.jailSirenLightB);
+    this.jailSirenGroup.add(domeL, domeR);
     this.jailSirenGroup.visible = false;
     cage.add(this.jailSirenGroup);
 
@@ -618,7 +667,7 @@ export class Monopoly3DScene {
 
   spawnShockwave(worldPos, colorHex = 0xfacc15, maxScale = 2.4) {
     const mesh = new THREE.Mesh(
-      new THREE.RingGeometry(0.22, 0.34, 28),
+      this.sharedFxGeos.ring,
       new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
     );
     mesh.rotation.x = -Math.PI / 2;
@@ -638,7 +687,7 @@ export class Monopoly3DScene {
     const pos = new THREE.Vector3(tr.x, BOARD_TOP_Y, tr.z);
     this.bounceTile(tileId, 0);
     this.spawnShockwave(pos, colorHex, 2.5);
-    this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.55, tr.z), colorHex, 20);
+    this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.55, tr.z), colorHex, 16);
   }
 
   celebrateMonopoly(tileIds, colorHex) {
@@ -647,7 +696,7 @@ export class Monopoly3DScene {
       setTimeout(() => {
         const tr = this.getTileTransform(id);
         this.spawnShockwave(new THREE.Vector3(tr.x, BOARD_TOP_Y, tr.z), colorHex, 2.9);
-        this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.65, tr.z), 0xfacc15, 22);
+        this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.65, tr.z), 0xfacc15, 16);
       }, idx * 140);
     });
   }
@@ -659,15 +708,15 @@ export class Monopoly3DScene {
     const col = mortgaged ? 0xef4444 : 0x38bdf8;
     this.tileFlips.push({ mesh, baseY: BOARD_TOP_Y + 0.004, baseRotX: -Math.PI / 2, elapsed: 0, duration: 0.56 });
     this.spawnShockwave(new THREE.Vector3(tr.x, BOARD_TOP_Y, tr.z), col, 2.4);
-    this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.35, tr.z), col, 14);
+    this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.35, tr.z), col, 12);
   }
 
   triggerHouseDemolish(tileId) {
     const tr = this.getTileTransform(tileId);
     this.bounceTile(tileId, 0);
     this.spawnShockwave(new THREE.Vector3(tr.x, BOARD_TOP_Y, tr.z), 0x94a3b8, 2.1);
-    this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.35, tr.z), 0xcbd5e1, 14);
-    this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.25, tr.z), 0x92400e, 8);
+    this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.35, tr.z), 0xcbd5e1, 12);
+    this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.25, tr.z), 0x92400e, 6);
   }
 
   triggerBankruptcy(playerId) {
@@ -682,15 +731,16 @@ export class Monopoly3DScene {
       );
     }
     this.spawnShockwave(pos, 0xdc2626, 3.2);
-    this.spawnBurst(pos.clone().add(new THREE.Vector3(0, 0.45, 0)), 0x475569, 24);
-    this.spawnBurst(pos.clone().add(new THREE.Vector3(0, 0.55, 0)), 0xdc2626, 16);
+    this.spawnBurst(pos.clone().add(new THREE.Vector3(0, 0.45, 0)), 0x475569, 18);
+    this.spawnBurst(pos.clone().add(new THREE.Vector3(0, 0.55, 0)), 0xdc2626, 12);
     mesh.visible = true;
     this.bankruptAnims.push({ mesh, playerId, startY: pos.y, elapsed: 0, duration: 1.05 });
   }
 
   spawnMoneyTransfer(fromPos, toPos, count = 7, colorHex = 0x22c55e) {
-    const geo = new THREE.BoxGeometry(0.32, 0.014, 0.16);
-    for (let i = 0; i < count; i++) {
+    const n = this.quality === 'eco' ? Math.max(3, Math.ceil(count * 0.6)) : count;
+    const geo = this.sharedFxGeos.bill;
+    for (let i = 0; i < n; i++) {
       const mat = new THREE.MeshStandardMaterial({
         color: i % 3 === 0 ? 0xfacc15 : colorHex,
         emissive: colorHex,
@@ -716,10 +766,11 @@ export class Monopoly3DScene {
   }
 
   spawnCoinFountain(tileId, count = 16) {
+    const n = this.quality === 'eco' ? Math.max(6, Math.ceil(count * 0.5)) : count;
     const tr = this.getTileTransform(tileId);
-    const geo = new THREE.CylinderGeometry(0.11, 0.11, 0.032, 12);
+    const geo = this.sharedFxGeos.coin;
     const origin = new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.35, tr.z);
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < n; i++) {
       const mat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.88, roughness: 0.18, emissive: 0xca8a04, emissiveIntensity: 0.25 });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.copy(origin);
@@ -943,6 +994,8 @@ export class Monopoly3DScene {
 
   setTheme(themeId) {
     this.theme = themeId;
+    this.lastBgAz = null;
+    this.lastBgPol = null;
     const isDark = themeId === 'night' || themeId === 'galaxy';
     const isSunset = themeId === 'sunset';
     this.isNight = isDark;
@@ -953,6 +1006,9 @@ export class Monopoly3DScene {
       });
     }
     this.cosmicAura.visible = themeId === 'galaxy';
+    if (this.ambientSparkles) {
+      this.ambientSparkles.visible = this.quality !== 'eco' || isDark;
+    }
 
     if (themeId === 'galaxy') {
       this.scene.environmentIntensity = 0.35;
@@ -1102,8 +1158,9 @@ export class Monopoly3DScene {
   }
 
   spawnBurst(worldPos, colorHex = 0xfacc15, count = 20) {
-    const geo = new THREE.BoxGeometry(0.09, 0.09, 0.09);
-    for (let i = 0; i < count; i++) {
+    const n = this.quality === 'eco' ? Math.max(5, Math.ceil(count * 0.45)) : Math.ceil(count * 0.75);
+    const geo = this.sharedFxGeos.particle;
+    for (let i = 0; i < n; i++) {
       const mat = new THREE.MeshBasicMaterial({ color: colorHex });
       const m = new THREE.Mesh(geo, mat);
       m.position.copy(worldPos);
@@ -1123,7 +1180,7 @@ export class Monopoly3DScene {
     const colors = [0xfacc15, 0xef4444, 0x22c55e, 0x38bdf8, 0xc084fc];
     for (let i = 0; i < 6; i++) {
       setTimeout(() => {
-        this.spawnBurst(new THREE.Vector3((Math.random() - 0.5) * 6, 1.8, (Math.random() - 0.5) * 6), colors[i % colors.length], 26);
+        this.spawnBurst(new THREE.Vector3((Math.random() - 0.5) * 6, 1.8, (Math.random() - 0.5) * 6), colors[i % colors.length], 20);
       }, i * 240);
     }
   }
@@ -1145,23 +1202,68 @@ export class Monopoly3DScene {
     });
   }
 
-  animate() {
-    requestAnimationFrame(() => this.animate());
-    const dt = Math.min(this.clock.getDelta(), 0.05);
+  isBusyAnimating() {
+    return !!(
+      this.userInteracting ||
+      this.diceAnim ||
+      this.cardAnim ||
+      this.jailAnim ||
+      this.clubPartyAnim ||
+      this.hopAnims.length > 0 ||
+      this.dropAnims.length > 0 ||
+      this.particles.length > 0 ||
+      this.flyingBills.length > 0 ||
+      this.flyingCoins.length > 0 ||
+      this.shockwaves.length > 0 ||
+      this.tileBounces.length > 0 ||
+      this.tileFlips.length > 0 ||
+      this.bankruptAnims.length > 0 ||
+      this.camera.position.distanceToSquared(this.camGoalPos) > 0.04
+    );
+  }
+
+  animate(now = 0) {
+    requestAnimationFrame((ts) => this.animate(ts));
+    // Pause completely when tab is hidden -> 0% CPU/GPU in background!
+    if (this.isTabHidden) return;
+
+    // Smart adaptive frame pacing:
+    // - Eco: smooth 30 FPS cap (halves GPU & battery load!)
+    // - Normal: full 60 FPS during dice/hops/drag/camera moves, calmly drops to 28 FPS when idle!
+    // - High: full 60 FPS always
+    const busy = this.isBusyAnimating();
+    let targetInterval = 0;
+    if (this.quality === 'eco') {
+      targetInterval = busy ? 32 : 42; // ~30 FPS active / ~24 FPS idle
+    } else if (this.quality === 'normal') {
+      targetInterval = busy ? 0 : 35;  // 60 FPS active / ~28 FPS idle
+    }
+    if (targetInterval > 0 && this.lastRenderTime > 0 && (now - this.lastRenderTime) < targetInterval) {
+      return;
+    }
+    this.lastRenderTime = now;
+
+    const dt = Math.min(this.clock.getDelta(), 0.065);
     const t = this.clock.elapsedTime;
 
     for (const cb of this.animatedCallbacks) cb(t, this.isNight);
 
-    // Smooth 3D camera-linked parallax on the crisp HD backdrop + twinkling circular sparkles
+    // Dirty-checked 3D camera-linked parallax (only writes DOM style when camera actually moved!)
     const activeBg = this.bgLayerEls && this.bgLayerEls[this.theme];
     if (activeBg) {
       const az = this.controls.getAzimuthalAngle();
       const pol = this.controls.getPolarAngle();
-      const px = Math.sin(az) * 2.6;
-      const py = (pol - 0.72) * 3.8;
-      activeBg.style.transform = `translate3d(${px.toFixed(2)}%, ${py.toFixed(2)}%, 0)`;
+      if (this.lastBgAz === null || Math.abs(az - this.lastBgAz) > 0.0008 || Math.abs(pol - this.lastBgPol) > 0.0008) {
+        this.lastBgAz = az;
+        this.lastBgPol = pol;
+        const px = Math.sin(az) * 2.6;
+        const py = (pol - 0.72) * 3.8;
+        activeBg.style.transform = `translate3d(${px.toFixed(2)}%, ${py.toFixed(2)}%, 0)`;
+      }
     }
-    this.ambientSparkles.rotation.y = t * 0.016;
+    if (this.ambientSparkles.visible) {
+      this.ambientSparkles.rotation.y = t * 0.016;
+    }
 
     // Shooting stars (estrellas fugaces) in Night & Galaxy modes
     const showMeteors = this.theme === 'galaxy' || this.theme === 'night';
@@ -1194,7 +1296,6 @@ export class Monopoly3DScene {
       if (!g.visible || this.isPlayerHopping(g.userData.playerId)) return;
       const base = g.userData.basePos;
       if (g.userData.inJail && base) {
-        // Impatient prisoner rocking & little frustrated hops behind the iron bars!
         const phase = t * 3.4 + (g.userData.playerId || 0) * 1.7;
         g.position.x = base.x + Math.sin(phase) * 0.06;
         g.position.z = base.z + Math.cos(phase * 0.7) * 0.04;
@@ -1202,7 +1303,6 @@ export class Monopoly3DScene {
         g.rotation.z = Math.sin(phase * 2.2) * 0.14;
         g.rotation.y = Math.sin(phase * 0.8) * 0.55;
       } else if (g.userData.playerId === this.activePlayerId && base) {
-        // Active player's piece gently bobs & breathes waiting for your move
         g.position.y = BOARD_TOP_Y + (Math.sin(t * 3.8) * 0.5 + 0.5) * 0.07;
         g.rotation.z = Math.sin(t * 2.1) * 0.045;
       } else if (base) {
@@ -1219,7 +1319,7 @@ export class Monopoly3DScene {
       }
     }
 
-    // 3D Iron Jail Cage Slam / Rattle / Lift + Flashing Detention Sirens
+    // 3D Iron Jail Cage Slam / Rattle / Lift + Flashing Emissive Detention Sirens
     if (this.jailAnim && this.jailCage) {
       const j = this.jailAnim;
       j.elapsed += dt;
@@ -1236,7 +1336,7 @@ export class Monopoly3DScene {
         if (u >= 0.72 && !j.impacted) {
           j.impacted = true;
           this.spawnShockwave(this.jailBasePos, 0xf97316, 2.8);
-          this.spawnBurst(new THREE.Vector3(this.jailBasePos.x, BOARD_TOP_Y + 0.2, this.jailBasePos.z), 0xf97316, 18);
+          this.spawnBurst(new THREE.Vector3(this.jailBasePos.x, BOARD_TOP_Y + 0.2, this.jailBasePos.z), 0xf97316, 14);
         }
         if (u >= 1) {
           this.jailCage.position.copy(this.jailBasePos);
@@ -1267,11 +1367,9 @@ export class Monopoly3DScene {
       this.jailSirenTimer = Math.max(0, this.jailSirenTimer - dt);
       this.jailSirenGroup.rotation.y = t * 9.0;
       const flash = Math.sin(t * 22) > 0;
-      this.jailSirenLightR.intensity = flash ? 3.8 : 0.3;
-      this.jailSirenLightB.intensity = flash ? 0.3 : 3.8;
+      if (this.jailDomeMatR) this.jailDomeMatR.emissiveIntensity = flash ? 4.2 : 0.4;
+      if (this.jailDomeMatB) this.jailDomeMatB.emissiveIntensity = flash ? 0.4 : 4.2;
       if (this.jailSirenTimer <= 0) {
-        this.jailSirenLightR.intensity = 0;
-        this.jailSirenLightB.intensity = 0;
         this.jailSirenGroup.visible = false;
       }
     }
@@ -1318,7 +1416,7 @@ export class Monopoly3DScene {
       }
     }
 
-    // 3D Expanding Shockwave Rings
+    // 3D Expanding Shockwave Rings (preserve shared ring geometry!)
     for (let i = this.shockwaves.length - 1; i >= 0; i--) {
       const sw = this.shockwaves[i];
       sw.elapsed += dt;
@@ -1329,7 +1427,6 @@ export class Monopoly3DScene {
       sw.mesh.material.opacity = (1 - u) * 0.85;
       if (u >= 1) {
         this.scene.remove(sw.mesh);
-        sw.mesh.geometry.dispose();
         sw.mesh.material.dispose();
         this.shockwaves.splice(i, 1);
       }

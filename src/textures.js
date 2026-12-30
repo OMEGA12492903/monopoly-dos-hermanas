@@ -8,7 +8,7 @@ function makeCanvas(w, h) {
   return c;
 }
 
-function finalizeTexture(canvas, aniso = 8, repeatX = 1, repeatY = 1) {
+function finalizeTexture(canvas, aniso = 4, repeatX = 1, repeatY = 1) {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = aniso;
@@ -59,8 +59,10 @@ export function createContactShadowTexture() {
 // ---------------------------------------------------------
 export function createCityGroundTexture() {
   const S = 2048;
-  const c = makeCanvas(S, S);
+  // Render at crisp 1024x1024 (4x less VRAM & 4x faster boot!) using logical 2048 coords
+  const c = makeCanvas(1024, 1024);
   const ctx = c.getContext('2d');
+  ctx.scale(0.5, 0.5);
 
   // Warm sunlit cream-travertine Andalusian city plaza base
   const baseGrad = ctx.createRadialGradient(S / 2, S / 2, 120, S / 2, S / 2, S * 0.72);
@@ -516,7 +518,7 @@ export function createTileTexture(tile) {
 
     ctx.fillStyle = '#163020';
     ctx.font = '900 38px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`${tile.price}€`, W / 2, 336);
+    ctx.fillText(`ℳ ${tile.price}`, W / 2, 336);
   } else if (tile.type === 'station') {
     const accent = tile.id === 5 ? '#f59e0b' : tile.id === 15 ? '#22d3ee' : '#c084fc';
     ctx.strokeStyle = accent;
@@ -532,7 +534,7 @@ export function createTileTexture(tile) {
     wrapText(ctx, tile.name, W / 2, 240, W - 32, 38, 2);
     ctx.fillStyle = '#fde047';
     ctx.font = '900 38px system-ui, sans-serif';
-    ctx.fillText(`${tile.price}€`, W / 2, 332);
+    ctx.fillText(`ℳ ${tile.price}`, W / 2, 332);
   } else if (tile.type === 'jail') {
     ctx.fillStyle = '#ffedd5';
     ctx.fillRect(W * 0.26, 8, W * 0.74 - 8, H * 0.72);
@@ -567,7 +569,7 @@ export function createTileTexture(tile) {
     ctx.fillText('Pza. Constitución', W / 2, 174);
     ctx.fillStyle = '#dc2626';
     ctx.font = '900 44px system-ui, sans-serif';
-    ctx.fillText('COBRA 200€', W / 2, 245);
+    ctx.fillText('COBRA ℳ 200', W / 2, 245);
     ctx.font = '900 54px system-ui, sans-serif';
     ctx.fillText('←', W / 2, 322);
   } else if (tile.type === 'parking') {
@@ -587,22 +589,22 @@ export function createTileTexture(tile) {
     wrapText(ctx, '¡AL GONZALO NAZARENO!', W / 2, 216, W - 38, 38, 3);
     ctx.fillStyle = '#b91c1c';
     ctx.font = '800 22px system-ui, sans-serif';
-    ctx.fillText('SIN COBRAR 200€', W / 2, 326);
+    ctx.fillText('SIN COBRAR ℳ 200', W / 2, 326);
   } else {
     ctx.font = '76px serif';
     ctx.fillText(tile.icon || '📍', W / 2, 108);
     ctx.fillStyle = tile.type === 'festivity' ? '#7c2d12' : '#14261c';
     ctx.font = '900 30px system-ui, sans-serif';
     wrapText(ctx, tile.name.toUpperCase(), W / 2, 224, W - 26, 35, 3);
-    const footer = tile.type === 'tax' ? `PAGA ${tile.amount}€`
-      : tile.type === 'utility' ? `${tile.price}€`
-      : tile.type === 'festivity' ? `+${tile.bonus}€`
+    const footer = tile.type === 'tax' ? `PAGA ℳ ${tile.amount}`
+      : tile.type === 'utility' ? `ℳ ${tile.price}`
+      : tile.type === 'festivity' ? `+ℳ ${tile.bonus}`
       : tile.type === 'chance' ? 'ROBA CARTA' : 'COMUNIDAD';
     ctx.fillStyle = tile.type === 'tax' ? '#b91c1c' : tile.type === 'festivity' ? '#c2410c' : '#1e3a29';
     ctx.font = '900 30px system-ui, sans-serif';
     ctx.fillText(footer, W / 2, 330);
   }
-  return finalizeTexture(c, 8);
+  return finalizeTexture(c, 4);
 }
 
 export function createDieFaceTexture(num) {

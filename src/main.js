@@ -2816,7 +2816,17 @@ function toggleHistory() {
   document.getElementById('history-drawer').classList.toggle('hidden', !historyOpen);
 }
 
+const QUALITY_KEY = 'monopoly_dh_quality_v1';
+const QUALITY_ORDER = ['eco', 'normal', 'high'];
+const QUALITY_LABELS = { eco: 'Eco', normal: 'Normal', high: 'Alto' };
+
 function syncMenuBadges() {
+  const qBadge = document.getElementById('menu-quality-badge');
+  if (qBadge && scene3d) {
+    const q = scene3d.quality || 'normal';
+    qBadge.textContent = QUALITY_LABELS[q] || 'Normal';
+    qBadge.classList.toggle('on', q !== 'high');
+  }
   const sIco = document.getElementById('menu-sound-ico');
   const sBadge = document.getElementById('menu-sound-badge');
   if (sIco) sIco.innerHTML = soundEnabled ? ICONS.soundOn : ICONS.soundOff;
@@ -2835,6 +2845,15 @@ function syncMenuBadges() {
     fBadge.textContent = fb ? 'x2' : 'x1';
     fBadge.classList.toggle('on', fb);
   }
+}
+
+function cycleQuality() {
+  if (!scene3d) return;
+  const idx = (QUALITY_ORDER.indexOf(scene3d.quality) + 1) % QUALITY_ORDER.length;
+  const next = QUALITY_ORDER[idx];
+  scene3d.setQuality(next);
+  try { localStorage.setItem(QUALITY_KEY, next); } catch (e) {}
+  syncMenuBadges();
 }
 
 function toggleMusic() {
@@ -2930,6 +2949,7 @@ window.app = {
   closeMenus,
   setCam,
   cycleCam,
+  cycleQuality,
   toggleDrawer,
   setOverviewTab,
   toggleHistory,
@@ -2942,6 +2962,8 @@ window.app = {
 };
 
 // Bootstrap 3D World behind Monopoly Plus Lobby
+let savedQuality = null;
+try { savedQuality = localStorage.getItem(QUALITY_KEY); } catch (e) {}
+scene3d = new Monopoly3DScene(document.getElementById('canvas-root'), (tileId) => openTileInspector(tileId), savedQuality);
 syncMenuBadges();
-scene3d = new Monopoly3DScene(document.getElementById('canvas-root'), (tileId) => openTileInspector(tileId));
 renderSetupPlayers();

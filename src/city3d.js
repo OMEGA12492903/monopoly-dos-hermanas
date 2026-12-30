@@ -7,7 +7,8 @@ import {
   createGableRoof,
   createLatheFountain,
   createLushTree,
-  createContactShadow
+  createContactShadow,
+  optimizeStaticCity
 } from './arch.js';
 import {
   createSignTexture,
@@ -18,14 +19,20 @@ import {
   createContactShadowTexture
 } from './textures.js';
 
+const SHARED_POLE_MAT = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 });
+const SHARED_LAMP_IRON = new THREE.MeshStandardMaterial({ color: 0x18181b, metalness: 0.78, roughness: 0.28 });
+const SHARED_CAR_GLASS = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.12 });
+const SHARED_CAR_WHEEL = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 });
+
 function createFlag(colorHex, x, y, z, animatedCallbacks) {
   const g = new THREE.Group();
-  g.add(cyl(0.012, 0.015, 0.56, 6, new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 }), 0, 0.28, 0));
+  g.add(cyl(0.012, 0.015, 0.56, 6, SHARED_POLE_MAT, 0, 0.28, 0));
   const cloth = new THREE.Mesh(
     new THREE.BoxGeometry(0.19, 0.11, 0.012),
     new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.68 })
   );
   cloth.position.set(0.1, 0.49, 0);
+  cloth.userData.animated = true;
   g.add(cloth);
   g.position.set(x, y, z);
   animatedCallbacks.push((time) => {
@@ -36,9 +43,9 @@ function createFlag(colorHex, x, y, z, animatedCallbacks) {
 
 function createStreetLamp(lampBulbMat, scale = 1) {
   const g = new THREE.Group();
-  const iron = new THREE.MeshStandardMaterial({ color: 0x18181b, metalness: 0.78, roughness: 0.28 });
-  g.add(cyl(0.032 * scale, 0.055 * scale, 0.1 * scale, 8, iron, 0, 0.05 * scale, 0));
-  g.add(cyl(0.018 * scale, 0.028 * scale, 0.56 * scale, 8, iron, 0, 0.36 * scale, 0));
+  const iron = SHARED_LAMP_IRON;
+  g.add(cyl(0.032 * scale, 0.055 * scale, 0.1 * scale, 6, iron, 0, 0.05 * scale, 0));
+  g.add(cyl(0.018 * scale, 0.028 * scale, 0.56 * scale, 6, iron, 0, 0.36 * scale, 0));
   g.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.068 * scale, 0), lampBulbMat).translateY(0.68 * scale));
   g.add(new THREE.Mesh(new THREE.ConeGeometry(0.082 * scale, 0.055 * scale, 6), iron).translateY(0.75 * scale));
   return g;
@@ -46,14 +53,13 @@ function createStreetLamp(lampBulbMat, scale = 1) {
 
 function createMiniCar(bodyColor, nightEmissives) {
   const g = new THREE.Group();
+  g.userData.animated = true;
   const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, metalness: 0.52, roughness: 0.24 });
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.12 });
-  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 });
 
   g.add(rbox(0.2, 0.085, 0.38, 0.03, bodyMat, 0, 0.075, 0));
-  g.add(rbox(0.17, 0.07, 0.2, 0.025, glassMat, 0, 0.145, -0.01));
+  g.add(rbox(0.17, 0.07, 0.2, 0.025, SHARED_CAR_GLASS, 0, 0.145, -0.01));
   [[-0.1, 0.11], [0.1, 0.11], [-0.1, -0.11], [0.1, -0.11]].forEach(([wx, wz]) => {
-    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.032, 10), wheelMat);
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.032, 8), SHARED_CAR_WHEEL);
     w.rotation.z = Math.PI / 2;
     w.position.set(wx, 0.042, wz);
     g.add(w);
@@ -70,15 +76,16 @@ function createMiniCar(bodyColor, nightEmissives) {
   return g;
 }
 
+const SHARED_CARD_BRASS = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.22 });
+const SHARED_CARD_SIDE = new THREE.MeshStandardMaterial({ color: 0xfefce8, roughness: 0.7 });
+
 function createCardHolder(labelColorHex, x, y, z, rotY) {
   const g = new THREE.Group();
-  const brass = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.22 });
   const cardTop = new THREE.MeshStandardMaterial({ color: labelColorHex, roughness: 0.45 });
-  const cardSide = new THREE.MeshStandardMaterial({ color: 0xfefce8, roughness: 0.7 });
 
-  g.add(rbox(0.76, 0.04, 0.52, 0.015, brass, 0, 0.02, 0));
+  g.add(rbox(0.76, 0.04, 0.52, 0.015, SHARED_CARD_BRASS, 0, 0.02, 0));
   for (let i = 0; i < 4; i++) {
-    const card = rbox(0.66, 0.024, 0.42, 0.008, i === 3 ? cardTop : cardSide, 0, 0.05 + i * 0.025, 0);
+    const card = rbox(0.66, 0.024, 0.42, 0.008, i === 3 ? cardTop : SHARED_CARD_SIDE, 0, 0.05 + i * 0.025, 0);
     card.rotation.y = (i - 1.5) * 0.03;
     g.add(card);
   }
@@ -239,10 +246,12 @@ export function buildCentralCity(scene, boardTopY, nightEmissives, animatedCallb
 
     // Sweeping Golden Searchlights
     const beamMat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending });
-    const b1 = new THREE.Mesh(new THREE.ConeGeometry(0.34, 2.2, 14, 1, true), beamMat);
+    const b1 = new THREE.Mesh(new THREE.ConeGeometry(0.34, 2.2, 10, 1, true), beamMat);
     b1.position.set(-0.65, 2.0, -0.1);
-    const b2 = new THREE.Mesh(new THREE.ConeGeometry(0.34, 2.2, 14, 1, true), beamMat);
+    b1.userData.animated = true;
+    const b2 = new THREE.Mesh(new THREE.ConeGeometry(0.34, 2.2, 10, 1, true), beamMat);
     b2.position.set(0.65, 2.0, -0.1);
+    b2.userData.animated = true;
     g.add(b1, b2);
 
     animatedCallbacks.push((time, isNight) => {
@@ -284,6 +293,7 @@ export function buildCentralCity(scene, boardTopY, nightEmissives, animatedCallb
     for (let i = 0; i < 6; i++) {
       const m = i % 3 === 0 ? neonCyan : i % 3 === 1 ? neonPink : neonViolet;
       const bar = rbox(0.07, 0.42, 0.04, 0.01, m, -0.82 + i * 0.16, 0.46, 0.47);
+      bar.userData.animated = true;
       g.add(bar);
       eqBars.push(bar);
     }
@@ -300,8 +310,9 @@ export function buildCentralCity(scene, boardTopY, nightEmissives, animatedCallb
 
     const lasers = [0x22d3ee, 0xec4899, 0xa855f7].map((col, idx) => {
       const lm = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.14, depthWrite: false, blending: THREE.AdditiveBlending });
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 2.4, 12, 1, true), lm);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 2.4, 10, 1, true), lm);
       cone.position.set(-0.52 + idx * 0.52, 2.18, -0.08);
+      cone.userData.animated = true;
       g.add(cone);
       return { cone, lm, idx };
     });
@@ -338,23 +349,24 @@ export function buildCentralCity(scene, boardTopY, nightEmissives, animatedCallb
 
     g.add(cyl(1.04, 1.12, 0.14, 8, baseMat, 0, 0.07, 0));
     g.add(cyl(0.92, 0.96, 0.16, 8, chromeMat, 0, 0.21, 0));
-    g.add(cyl(0.76, 0.76, 0.04, 16, floorGlowMat, 0, 0.31, 0));
+    g.add(cyl(0.76, 0.76, 0.04, 14, floorGlowMat, 0, 0.31, 0));
 
     // 8 Glowing Vertical Crystal Fins
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
-      const fin = enableShadow(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.68, 0.16), crystalMat));
+      const fin = enableShadow(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.68, 0.16), crystalMat), false, false);
       fin.position.set(Math.cos(a) * 0.84, 0.62, Math.sin(a) * 0.84);
       fin.rotation.y = -a;
       g.add(fin);
     }
 
-    const dome = enableShadow(new THREE.Mesh(new THREE.IcosahedronGeometry(0.72, 1), crystalMat));
+    const dome = enableShadow(new THREE.Mesh(new THREE.IcosahedronGeometry(0.72, 1), crystalMat), true, false);
     dome.scale.set(1.06, 0.84, 1.0);
     dome.position.set(0, 0.84, 0);
+    dome.userData.animated = true;
     g.add(dome);
 
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.035, 8, 28, Math.PI), chromeMat);
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.035, 6, 20, Math.PI), chromeMat);
     halo.position.set(0, 1.38, 0);
     g.add(halo);
     const disco = new THREE.Mesh(
@@ -362,6 +374,7 @@ export function buildCentralCity(scene, boardTopY, nightEmissives, animatedCallb
       new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1.0, roughness: 0.04, emissive: 0xd8b4fe, emissiveIntensity: 0.45 })
     );
     disco.position.set(0, 1.58, 0);
+    disco.userData.animated = true;
     g.add(disco);
 
     const signTex = createSignTexture('CLUB KRISTAL', '#1e1b4b', '#e0e7ff', '#c084fc', 'ESTACIÓN 3/3');
@@ -406,10 +419,11 @@ export function buildCentralCity(scene, boardTopY, nightEmissives, animatedCallb
     fount.position.set(0.55, 0, 0.52);
     g.add(fount);
     const jet = new THREE.Mesh(
-      new THREE.ConeGeometry(0.08, 0.4, 10),
+      new THREE.ConeGeometry(0.08, 0.4, 8),
       new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.78 })
     );
     jet.position.set(0.55, 0.7, 0.52);
+    jet.userData.animated = true;
     g.add(jet);
 
     animatedCallbacks.push((time) => {
@@ -468,15 +482,17 @@ export function buildCentralCity(scene, boardTopY, nightEmissives, animatedCallb
     noria.rotation.y = -Math.PI * 0.25;
     const wheel = new THREE.Group();
     wheel.position.set(0, 1.2, 0);
-    wheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.03, 8, 32), feriaGold).translateZ(0.07));
-    wheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.03, 8, 32), feriaGold).translateZ(-0.07));
-    wheel.add(cyl(0.12, 0.12, 0.22, 12, feriaRed, 0, 0, 0).rotateX(Math.PI / 2));
+    wheel.userData.animated = true;
+    wheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.03, 6, 24), feriaGold).translateZ(0.07));
+    wheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.03, 6, 24), feriaGold).translateZ(-0.07));
+    wheel.add(cyl(0.12, 0.12, 0.22, 10, feriaRed, 0, 0, 0).rotateX(Math.PI / 2));
 
     const gondolas = [];
     const podCols = [0xef4444, 0x22c55e, 0x3b82f6, 0xf59e0b, 0xec4899, 0x06b6d4, 0xa855f7, 0x84cc16, 0xf97316, 0xfacc15];
+    const spokeGeo = new THREE.CylinderGeometry(0.01, 0.01, 1.56, 5);
     for (let i = 0; i < 10; i++) {
       const ang = (i / 10) * Math.PI * 2;
-      const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.56, 6), chromeMat);
+      const spoke = new THREE.Mesh(spokeGeo, chromeMat);
       spoke.rotation.z = ang;
       wheel.add(spoke);
       const pod = new THREE.Group();
@@ -513,7 +529,7 @@ export function buildCentralCity(scene, boardTopY, nightEmissives, animatedCallb
     // Gran Hipódromo Grandstand + Animated Galloping Horses!
     const hip = new THREE.Group();
     hip.position.set(-0.42, 0, 0);
-    const rail = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.018, 6, 24), creamStone);
+    const rail = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.018, 5, 18), creamStone);
     rail.rotation.x = Math.PI / 2;
     rail.scale.set(1.55, 0.85, 1);
     rail.position.set(0, 0.07, 0.12);
@@ -527,6 +543,7 @@ export function buildCentralCity(scene, boardTopY, nightEmissives, animatedCallb
 
     const horses = [0x78350f, 0x1c1917, 0xb45309].map((col, idx) => {
       const h = new THREE.Group();
+      h.userData.animated = true;
       const hm = new THREE.MeshStandardMaterial({ color: col, roughness: 0.65 });
       h.add(rbox(0.055, 0.055, 0.13, 0.015, hm, 0, 0.07, 0));
       h.add(rbox(0.045, 0.05, 0.045, 0.01, new THREE.MeshStandardMaterial({ color: idx === 0 ? 0xef4444 : idx === 1 ? 0x38bdf8 : 0xfacc15 }), 0, 0.12, -0.01));
@@ -716,18 +733,21 @@ export function buildCentralCity(scene, boardTopY, nightEmissives, animatedCallb
   // ==================================================================
   // Bouncing orange basketball on the IES Gonzalo Nazareno court (x=-3.18, z=3.84)
   const bball = new THREE.Mesh(
-    new THREE.SphereGeometry(0.058, 12, 10),
+    new THREE.SphereGeometry(0.058, 10, 8),
     new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.45, emissive: 0x9a3412, emissiveIntensity: 0.15 })
   );
-  bball.castShadow = true;
+  bball.castShadow = false;
+  bball.userData.animated = true;
   city.add(bball);
 
   // Flock of 5 white pigeons/birds circling gracefully above Parque de la Alquería (-2.4, -2.4)
   const birdMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+  const bodyGeo = new THREE.BoxGeometry(0.045, 0.032, 0.09);
   const wingGeo = new THREE.BoxGeometry(0.11, 0.012, 0.045);
   const birds = Array.from({ length: 5 }, (_, idx) => {
     const bg = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.032, 0.09), birdMat);
+    bg.userData.animated = true;
+    const body = new THREE.Mesh(bodyGeo, birdMat);
     const wingL = new THREE.Mesh(wingGeo, birdMat);
     wingL.position.set(-0.055, 0.01, 0);
     const wingR = new THREE.Mesh(wingGeo, birdMat);
@@ -770,4 +790,7 @@ export function buildCentralCity(scene, boardTopY, nightEmissives, animatedCallb
       b.wingR.rotation.z = -flap;
     });
   });
+
+  // Merge all static landmarks/trees/windows by material into ~22 batched GPU draw calls!
+  optimizeStaticCity(city);
 }
