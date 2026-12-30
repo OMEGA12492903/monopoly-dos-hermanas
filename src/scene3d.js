@@ -61,14 +61,27 @@ export class Monopoly3DScene {
     this.jailAnim = null;
     this.jailSirenTimer = 0;
     this.activePlayerId = null;
+    this.fxTimeouts = new Set();
 
-    // Reusable shared geometries for 3D particle/money FX (zero per-event GPU buffer allocation!)
+    // Reusable shared geometries for 3D particle/money/card FX (zero per-event GPU buffer allocation!)
     this.sharedFxGeos = {
       particle: new THREE.BoxGeometry(0.09, 0.09, 0.09),
       bill: new THREE.BoxGeometry(0.32, 0.014, 0.16),
       coin: new THREE.CylinderGeometry(0.11, 0.11, 0.032, 10),
-      ring: new THREE.RingGeometry(0.22, 0.34, 22)
+      ring: new THREE.RingGeometry(0.22, 0.34, 22),
+      card: new RoundedBoxGeometry(0.95, 0.04, 0.62, 1, 0.01)
     };
+    Object.values(this.sharedFxGeos).forEach((g) => { g.userData.shared = true; });
+
+    // Reusable shared FX materials (avoids per-turn GPU shader/material churn)
+    this.sharedFxMats = {
+      coin: new THREE.MeshStandardMaterial({
+        color: 0xfacc15, metalness: 0.88, roughness: 0.18, emissive: 0xca8a04, emissiveIntensity: 0.25
+      })
+    };
+    this.sharedFxMats.coin.userData.shared = true;
+    this.fxParticleMats = new Map();
+    this.fxBillMats = new Map();
 
     this.camGoalPos = new THREE.Vector3(0, 16.2, 14.8);
     this.camGoalTarget = new THREE.Vector3(0, 0.25, 1.55);
@@ -123,8 +136,10 @@ export class Monopoly3DScene {
 
     // Real IBL Reflections (gold, brass, chrome, crystal, water, glass!)
     const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const roomEnv = new RoomEnvironment();
+    this.scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
     this.scene.environmentIntensity = 0.58;
+    roomEnv.dispose();
     pmrem.dispose();
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -606,6 +621,181 @@ export class Monopoly3DScene {
     this.clubSpotlightGroup = g;
   }
 
+  scheduleFxTimeout(fn, delayMs) {
+    const id = setTimeout(() => {
+      this.fxTimeouts.delete(id);
+      fn();
+    }, delayMs);
+    this.fxTimeouts.add(id);
+    return id;
+  }
+
+  disposeObject3D(obj) {
+    if (!obj) return;
+    const geos = new Set();
+    const mats = new Set();
+    obj.traverse((child) => {
+      if (child.geometry && !child.geometry.userData?.shared) {
+        geos.add(child.geometry);
+      }
+      if (child.material) {
+        const list = Array.isArray(child.material) ? child.material : [child.material];
+        for (const m of list) {
+          if (m && !m.userData?.shared) mats.add(m);
+        }
+      }
+    });
+    geos.forEach((g) => g.dispose());
+    mats.forEach((m) => m.dispose());
+  }
+
+  getFxParticleMat(colorHex) {
+    let mat = this.fxParticleMats.get(colorHex);
+    if (!mat) {
+      mat = new THREE.MeshBasicMaterial({ color: colorHex });
+      if (this.fxParticleMats.size < 48) {
+        mat.userData.shared = true;
+        this.fxParticleMats.set(colorHex, mat);
+      }
+    }
+    return mat;
+  }
+
+  getFxBillMat(colorHex, isGold) {
+    const key = `${colorHex}_${isGold ? 1 : 0}`;
+    let mat = this.fxBillMats.get(key);
+    if (!mat) {
+      mat = new THREE.MeshStandardMaterial({
+        color: isGold ? 0xfacc15 : colorHex,
+        emissive: colorHex,
+        emissiveIntensity: 0.25,
+        roughness: 0.35
+      });
+      if (this.fxBillMats.size < 48) {
+        mat.userData.shared = true;
+        this.fxBillMats.set(key, mat);
+      }
+    }
+    return mat;
+  }
+
+  clearHouseGroup(hg) {
+    if (!hg) return;
+    if (this.dropAnims.length > 0) {
+      this.dropAnims = this.dropAnims.filter((d) => d.obj && d.obj.parent !== hg);
+    }
+    for (const child of hg.children) {
+      this.disposeObject3D(child);
+    }
+    hg.clear();
+    hg.userData.count = 0;
+  }
+
+  resetMatch() {
+    // Cancel all scheduled FX timeouts (club party, monopoly celebration, victory bursts)
+    if (this.fxTimeouts) {
+      this.fxTimeouts.forEach((id) => clearTimeout(id));
+      this.fxTimeouts.clear();
+    }
+
+    // Clear dice animation and settle dice meshes cleanly onto the arena floor
+    this.diceAnim = null;
+    if (this.diceMeshes && this.diceMeshes.length >= 2) {
+      this.diceMeshes[0].position.set(-0.52, BOARD_TOP_Y + 0.29, 0);
+      this.diceMeshes[1].position.set(0.52, BOARD_TOP_Y + 0.29, 0);
+      this.setDieImmediate(0, 5);
+      this.setDieImmediate(1, 2);
+    }
+
+    // Clear token movement, bankruptcy & house/hotel drop animation queues
+    this.hopAnims = [];
+    this.bankruptAnims = [];
+    this.dropAnims = [];
+
+    // Clear card draw 3D animation and dispose its mesh/material
+    if (this.cardAnim && this.cardAnim.mesh) {
+      this.scene.remove(this.cardAnim.mesh);
+      this.disposeObject3D(this.cardAnim.mesh);
+    }
+    this.cardAnim = null;
+
+    // Clear club VIP spotlight animation and hide beams
+    this.clubPartyAnim = null;
+    if (this.clubSpotlightGroup) this.clubSpotlightGroup.visible = false;
+    if (this.clubBeamMat1) this.clubBeamMat1.opacity = 0;
+    if (this.clubBeamMat2) this.clubBeamMat2.opacity = 0;
+
+    // Reset jail animation, siren group & iron cage transform/visibility
+    this.jailAnim = null;
+    this.jailSirenTimer = 0;
+    if (this.jailSirenGroup) {
+      this.jailSirenGroup.visible = false;
+      this.jailSirenGroup.rotation.set(0, 0, 0);
+    }
+    if (this.jailCage) {
+      this.jailCage.visible = false;
+      if (this.jailBasePos) this.jailCage.position.copy(this.jailBasePos);
+      this.jailCage.rotation.set(0, 0, 0);
+    }
+
+    // Restore any in-flight tile bounce / mortgage-flip animations
+    for (const tb of this.tileBounces) {
+      if (tb.mesh) tb.mesh.position.y = tb.baseY;
+    }
+    this.tileBounces = [];
+    for (const tf of this.tileFlips) {
+      if (tf.mesh) {
+        tf.mesh.position.y = tf.baseY;
+        tf.mesh.rotation.x = tf.baseRotX;
+      }
+    }
+    this.tileFlips = [];
+
+    // Remove and dispose transient FX meshes (preserving shared geometries/materials)
+    for (const sw of this.shockwaves) {
+      this.scene.remove(sw.mesh);
+      if (sw.mesh.material && !sw.mesh.material.userData?.shared) sw.mesh.material.dispose();
+    }
+    this.shockwaves = [];
+
+    for (const p of this.particles) {
+      this.scene.remove(p.mesh);
+      if (p.mesh.material && !p.mesh.material.userData?.shared) p.mesh.material.dispose();
+    }
+    this.particles = [];
+
+    for (const b of this.flyingBills) {
+      this.scene.remove(b.mesh);
+      if (b.mesh.material && !b.mesh.material.userData?.shared) b.mesh.material.dispose();
+    }
+    this.flyingBills = [];
+
+    for (const c of this.flyingCoins) {
+      this.scene.remove(c.mesh);
+      if (c.mesh.material && !c.mesh.material.userData?.shared) c.mesh.material.dispose();
+    }
+    this.flyingCoins = [];
+
+    // Hide active halo and reset active player
+    this.activePlayerId = null;
+    if (this.activeHalo) {
+      this.activeHalo.visible = false;
+      this.activeHalo.scale.set(1, 1, 1);
+    }
+
+    // Remove and dispose every token mesh (non-shared geometries/materials only)
+    Object.values(this.tokenMeshes).forEach((mesh) => {
+      this.scene.remove(mesh);
+      this.disposeObject3D(mesh);
+    });
+    this.tokenMeshes = {};
+
+    // Remove and dispose every house/hotel mesh and reset owner/mortgage indicators
+    Object.values(this.houseGroups).forEach((hg) => this.clearHouseGroup(hg));
+    Object.values(this.tileOwnerBars).forEach((bar) => { bar.visible = false; });
+    Object.values(this.tileMortgageOverlays).forEach((mort) => { mort.visible = false; });
+  }
+
   triggerJailSlam() {
     this.jailCage.visible = true;
     this.jailCage.position.set(this.jailBasePos.x, BOARD_TOP_Y + 4.4, this.jailBasePos.z);
@@ -645,7 +835,7 @@ export class Monopoly3DScene {
     this.clubSpotlightGroup.visible = true;
     this.clubPartyAnim = { elapsed: 0, duration: 2.8 };
     this.spawnShockwave(new THREE.Vector3(tr.x, BOARD_TOP_Y, tr.z), c1, 2.8);
-    setTimeout(() => this.spawnShockwave(new THREE.Vector3(tr.x, BOARD_TOP_Y, tr.z), c2, 3.2), 220);
+    this.scheduleFxTimeout(() => this.spawnShockwave(new THREE.Vector3(tr.x, BOARD_TOP_Y, tr.z), c2, 3.2), 220);
     this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.7, tr.z), c1, 20);
     this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.9, tr.z), c2, 16);
   }
@@ -653,10 +843,11 @@ export class Monopoly3DScene {
   triggerCardDraw3D(isChance, onDone) {
     if (this.cardAnim && this.cardAnim.mesh) {
       this.scene.remove(this.cardAnim.mesh);
+      this.disposeObject3D(this.cardAnim.mesh);
     }
     const col = isChance ? 0xf97316 : 0xfacc15;
     const cardMesh = new THREE.Mesh(
-      new RoundedBoxGeometry(0.95, 0.04, 0.62, 1, 0.01),
+      this.sharedFxGeos.card,
       new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.45, roughness: 0.25 })
     );
     const start = new THREE.Vector3(isChance ? 2.2 : -2.2, BOARD_TOP_Y + 0.28, isChance ? -2.2 : 2.2);
@@ -694,7 +885,7 @@ export class Monopoly3DScene {
   celebrateMonopoly(tileIds, colorHex) {
     tileIds.forEach((id, idx) => {
       this.bounceTile(id, idx * 0.12);
-      setTimeout(() => {
+      this.scheduleFxTimeout(() => {
         const tr = this.getTileTransform(id);
         this.spawnShockwave(new THREE.Vector3(tr.x, BOARD_TOP_Y, tr.z), colorHex, 2.9);
         this.spawnBurst(new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.65, tr.z), 0xfacc15, 16);
@@ -742,12 +933,7 @@ export class Monopoly3DScene {
     const n = this.quality === 'eco' ? Math.max(3, Math.ceil(count * 0.6)) : count;
     const geo = this.sharedFxGeos.bill;
     for (let i = 0; i < n; i++) {
-      const mat = new THREE.MeshStandardMaterial({
-        color: i % 3 === 0 ? 0xfacc15 : colorHex,
-        emissive: colorHex,
-        emissiveIntensity: 0.25,
-        roughness: 0.35
-      });
+      const mat = this.getFxBillMat(colorHex, i % 3 === 0);
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.copy(fromPos);
       mesh.visible = false;
@@ -770,9 +956,9 @@ export class Monopoly3DScene {
     const n = this.quality === 'eco' ? Math.max(6, Math.ceil(count * 0.5)) : count;
     const tr = this.getTileTransform(tileId);
     const geo = this.sharedFxGeos.coin;
+    const mat = this.sharedFxMats.coin;
     const origin = new THREE.Vector3(tr.x, BOARD_TOP_Y + 0.35, tr.z);
     for (let i = 0; i < n; i++) {
-      const mat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.88, roughness: 0.18, emissive: 0xca8a04, emissiveIntensity: 0.25 });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.copy(origin);
       this.scene.add(mesh);
@@ -816,7 +1002,9 @@ export class Monopoly3DScene {
     const existingIds = new Set(players.map(p => p.id));
     Object.keys(this.tokenMeshes).forEach((k) => {
       if (!existingIds.has(Number(k))) {
-        this.scene.remove(this.tokenMeshes[k]);
+        const oldMesh = this.tokenMeshes[k];
+        this.scene.remove(oldMesh);
+        this.disposeObject3D(oldMesh);
         delete this.tokenMeshes[k];
       }
     });
@@ -1044,7 +1232,7 @@ export class Monopoly3DScene {
       if (hg && tile.type === 'property') {
         const currentCount = hg.userData.count || 0;
         if (currentCount !== info.houses) {
-          hg.clear();
+          this.clearHouseGroup(hg);
           hg.userData.count = info.houses;
           const tr = this.getTileTransform(tile.id);
           const bandZ = -tr.d * 0.37;
@@ -1117,8 +1305,8 @@ export class Monopoly3DScene {
   spawnBurst(worldPos, colorHex = 0xfacc15, count = 20) {
     const n = this.quality === 'eco' ? Math.max(5, Math.ceil(count * 0.45)) : Math.ceil(count * 0.75);
     const geo = this.sharedFxGeos.particle;
+    const mat = this.getFxParticleMat(colorHex);
     for (let i = 0; i < n; i++) {
-      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
       const m = new THREE.Mesh(geo, mat);
       m.position.copy(worldPos);
       this.scene.add(m);
@@ -1136,7 +1324,7 @@ export class Monopoly3DScene {
   celebrateVictory() {
     const colors = [0xfacc15, 0xef4444, 0x22c55e, 0x38bdf8, 0xc084fc];
     for (let i = 0; i < 6; i++) {
-      setTimeout(() => {
+      this.scheduleFxTimeout(() => {
         this.spawnBurst(new THREE.Vector3((Math.random() - 0.5) * 6, 1.8, (Math.random() - 0.5) * 6), colors[i % colors.length], 20);
       }, i * 240);
     }
@@ -1365,8 +1553,7 @@ export class Monopoly3DScene {
       c.mesh.scale.set(sc, sc, sc);
       if (u >= 1) {
         this.scene.remove(c.mesh);
-        c.mesh.geometry.dispose();
-        c.mesh.material.dispose();
+        this.disposeObject3D(c.mesh);
         const cb = c.onDone;
         this.cardAnim = null;
         if (cb) cb();
@@ -1384,7 +1571,7 @@ export class Monopoly3DScene {
       sw.mesh.material.opacity = (1 - u) * 0.85;
       if (u >= 1) {
         this.scene.remove(sw.mesh);
-        sw.mesh.material.dispose();
+        if (sw.mesh.material && !sw.mesh.material.userData?.shared) sw.mesh.material.dispose();
         this.shockwaves.splice(i, 1);
       }
     }
@@ -1447,7 +1634,7 @@ export class Monopoly3DScene {
       b.mesh.rotation.z += b.spinZ * dt;
       if (u >= 1) {
         this.scene.remove(b.mesh);
-        b.mesh.material.dispose();
+        if (b.mesh.material && !b.mesh.material.userData?.shared) b.mesh.material.dispose();
         this.flyingBills.splice(i, 1);
       }
     }
@@ -1468,7 +1655,7 @@ export class Monopoly3DScene {
       }
       if (c.life >= c.maxLife) {
         this.scene.remove(c.mesh);
-        c.mesh.material.dispose();
+        if (c.mesh.material && !c.mesh.material.userData?.shared) c.mesh.material.dispose();
         this.flyingCoins.splice(i, 1);
       }
     }
@@ -1551,7 +1738,11 @@ export class Monopoly3DScene {
       p.mesh.rotation.x += 5 * dt;
       p.mesh.rotation.y += 4 * dt;
       if (p.mesh.position.y < BOARD_TOP_Y) { p.mesh.position.y = BOARD_TOP_Y; p.vel.y *= -0.35; }
-      if (p.life >= p.maxLife) { this.scene.remove(p.mesh); p.mesh.material.dispose(); this.particles.splice(i, 1); }
+      if (p.life >= p.maxLife) {
+        this.scene.remove(p.mesh);
+        if (p.mesh.material && !p.mesh.material.userData?.shared) p.mesh.material.dispose();
+        this.particles.splice(i, 1);
+      }
     }
 
     const sinceDrag = performance.now() - this.lastUserDragTime;

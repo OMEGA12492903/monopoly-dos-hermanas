@@ -314,6 +314,7 @@ html, body {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
   font-size: 11px; font-weight: 800; color: #ffffff;
 }
+#hud-dice:empty, .mp-dice-pill:empty { display: none; }
 .mp-pot-pill {
   background: linear-gradient(
     180deg,
@@ -753,12 +754,15 @@ html, body {
 
 /* History Drawer */
 .mp-history-drawer {
-  position: fixed; top: 62px; right: 12px; bottom: 118px;
+  position: fixed; top: 62px; right: 12px; bottom: 188px;
   width: min(330px, calc(100vw - 24px)); z-index: 45;
   background: var(--mp-glass-panel);
   border: 2px solid var(--mp-rim); border-radius: 8px;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48);
   display: flex; flex-direction: column; overflow: hidden;
+}
+@media (max-width: 1180px) {
+  .mp-history-drawer { top: 124px; }
 }
 .mp-drawer-head {
   background: linear-gradient(180deg, color-mix(in srgb, var(--turn-color) 82%, #ffffff) 0%, var(--turn-color) 100%);
@@ -821,7 +825,7 @@ html, body {
 .mp-trade-partners {
   padding: 10px 16px; background: rgba(0, 0, 0, 0.24);
   border-bottom: 1.5px solid rgba(255, 255, 255, 0.22);
-  display: flex; align-items: center; gap: 8px; overflow-x: auto;
+  display: flex; align-items: center; gap: 8px; overflow-x: auto; flex-shrink: 0;
 }
 .mp-trade-partner-label { font-size: 10.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mp-text-dim); white-space: nowrap; margin-right: 4px; }
 .mp-partner-tab {
@@ -981,7 +985,14 @@ html, body {
 /* ==========================================================================
    MONOPOLY PLUS LOBBY
    ========================================================================== */
-.mp-lobby-body { padding: 15px 17px 17px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.mp-lobby-body { flex: 1; min-height: 0; padding: 15px 17px 17px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.mp-lobby-footer {
+  flex-shrink: 0;
+  padding: 11px 17px 13px;
+  background: rgba(12, 22, 32, 0.94);
+  border-top: 1.5px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 -8px 20px rgba(0, 0, 0, 0.28);
+}
 .mp-section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .mp-section-label { font-size: 10.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.09em; color: var(--mp-text-dim); }
 
@@ -1293,11 +1304,9 @@ html, body {
   50%      { box-shadow: 0 0 26px rgba(56, 189, 248, 0.85), 0 20px 50px rgba(0, 0, 0, 0.55); }
 }
 
-/* Animated Cash Delta Tag on Bottom Player Cards */
+/* Animated Cash Delta Tag on Bottom Player Cards (rendered in #mp-fx-layer) */
 .mp-card-delta {
-  position: absolute;
-  top: -22px;
-  left: 50%;
+  position: fixed;
   transform: translateX(-50%);
   font-family: var(--font-cond);
   font-size: 16px;
@@ -1308,7 +1317,7 @@ html, body {
   color: #ffffff;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
   pointer-events: none;
-  z-index: 15;
+  z-index: 55;
   white-space: nowrap;
   animation: mpCardDeltaFloat 1.35s ease-out forwards;
 }
@@ -1430,6 +1439,26 @@ html, body {
   .mp-logo-sub { font-size: 8px; padding: 1px 6px; }
   .mp-tool-btn .mp-hide-sm { display: none; }
   .mp-toolbar { padding: 3px; gap: 2px; }
+  .mp-history-drawer { top: 124px; bottom: 214px; }
+  .mp-lobby-footer { padding: 9px 12px 11px; }
+  .mp-trade-partners {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .mp-trade-partner-label { flex-basis: 100%; margin-right: 0; }
+  .mp-partner-tab {
+    flex: 1 1 calc(50% - 6px);
+    min-width: 0;
+    padding: 5px 8px 5px 6px;
+    gap: 6px;
+  }
+  .mp-partner-tab .mp-token-medallion { width: 24px; height: 24px; }
+  .mp-partner-tab .mp-token-medallion svg { width: 13px; height: 13px; }
+  .mp-partner-tab-info { min-width: 0; overflow: hidden; }
+  .mp-partner-tab-name,
+  .mp-partner-tab-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mp-plus-players-row { gap: 4px; padding: 0 5px; }
   .mp-plus-name { font-size: 11px; }
   .mp-plus-money { font-size: 12px; }

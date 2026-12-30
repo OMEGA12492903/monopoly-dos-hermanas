@@ -13,7 +13,7 @@ export const GROUP_COLORS = {
 
 export const TILES = [
   // BOTTOM (0 -> 10)
-  { id: 0,  name: 'SALIDA', sub: 'Ayuntamiento · +200€', type: 'go', icon: '🏛️', landmark: 'ayuntamiento' },
+  { id: 0,  name: 'SALIDA', sub: 'Ayuntamiento · +ℳ 200', type: 'go', icon: '🏛️', landmark: 'ayuntamiento' },
   { id: 1,  name: 'Los Montecillos', type: 'property', group: 'brown', price: 60, houseCost: 50, rents: [2, 10, 30, 90, 160, 250] },
   { id: 2,  name: 'Caja Nazarena', type: 'chest', icon: '🏛️' },
   { id: 3,  name: 'Bda. Las Torres', type: 'property', group: 'brown', price: 60, houseCost: 50, rents: [4, 20, 60, 180, 320, 450] },
@@ -54,7 +54,7 @@ export const TILES = [
   { id: 32, name: 'Olivar Quintos', type: 'property', group: 'green', price: 300, houseCost: 200, rents: [26, 130, 390, 900, 1100, 1275] },
   { id: 33, name: 'Caja Nazarena', type: 'chest', icon: '🏛️' },
   { id: 34, name: 'Entrenúcleos', type: 'property', group: 'green', price: 320, houseCost: 200, rents: [28, 150, 450, 1000, 1200, 1400], landmark: 'entrenucleos' },
-  { id: 35, name: 'Romería Valme', sub: '+100€ Fiesta', type: 'festivity', bonus: 100, icon: '🌸', landmark: 'valme' },
+  { id: 35, name: 'Romería Valme', sub: '+ℳ 100 Fiesta', type: 'festivity', bonus: 100, icon: '🌸', landmark: 'valme' },
   { id: 36, name: 'Suerte', type: 'chance', icon: '🍀' },
   { id: 37, name: 'Montequinto', type: 'property', group: 'darkblue', price: 350, houseCost: 200, rents: [35, 175, 500, 1100, 1300, 1500], landmark: 'montequinto' },
   { id: 38, name: 'Tasa de Feria', type: 'tax', amount: 100, icon: '🎡' },

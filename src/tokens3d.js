@@ -2,23 +2,28 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { TOKEN_CATALOG } from './data.js';
 
+function markShared(resource) {
+  resource.userData.shared = true;
+  return resource;
+}
+
 // Shared lightweight PBR materials so all Monopoly figurines reuse GPU shaders & textures
-const MAT_PEWTER = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.86, roughness: 0.20 });
-const MAT_PEWTER_BRIGHT = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.90, roughness: 0.16 });
-const MAT_PEWTER_DARK = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.78, roughness: 0.34 });
-const MAT_CHARCOAL = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.35, roughness: 0.62 });
-const MAT_GOLD = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.90, roughness: 0.16 });
-const MAT_BEAK = new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.22, roughness: 0.34 });
-const MAT_WHITE = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.12, roughness: 0.30 });
-const MAT_GLASS = new THREE.MeshStandardMaterial({ color: 0x93c5fd, metalness: 0.78, roughness: 0.12 });
-const MAT_OLIVE = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, metalness: 0.15, roughness: 0.18 });
-const MAT_PIMIENTO = new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.08, roughness: 0.28 });
-const MAT_LEAF = new THREE.MeshStandardMaterial({ color: 0x22c55e, metalness: 0.08, roughness: 0.38 });
-const MAT_DISCO = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1.0, roughness: 0.05, emissive: 0x7c3aed, emissiveIntensity: 0.35 });
+const MAT_PEWTER = markShared(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.86, roughness: 0.20 }));
+const MAT_PEWTER_BRIGHT = markShared(new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.90, roughness: 0.16 }));
+const MAT_PEWTER_DARK = markShared(new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.78, roughness: 0.34 }));
+const MAT_CHARCOAL = markShared(new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.35, roughness: 0.62 }));
+const MAT_GOLD = markShared(new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.90, roughness: 0.16 }));
+const MAT_BEAK = markShared(new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.22, roughness: 0.34 }));
+const MAT_WHITE = markShared(new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.12, roughness: 0.30 }));
+const MAT_GLASS = markShared(new THREE.MeshStandardMaterial({ color: 0x93c5fd, metalness: 0.78, roughness: 0.12 }));
+const MAT_OLIVE = markShared(new THREE.MeshStandardMaterial({ color: 0x4d7c0f, metalness: 0.15, roughness: 0.18 }));
+const MAT_PIMIENTO = markShared(new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.08, roughness: 0.28 }));
+const MAT_LEAF = markShared(new THREE.MeshStandardMaterial({ color: 0x22c55e, metalness: 0.08, roughness: 0.38 }));
+const MAT_DISCO = markShared(new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1.0, roughness: 0.05, emissive: 0x7c3aed, emissiveIntensity: 0.35 }));
 
 // Shared base geometries reused across all tokens
-const GEO_PEDESTAL = new THREE.CylinderGeometry(0.23, 0.27, 0.075, 18);
-const GEO_PEDESTAL_RIM = new THREE.TorusGeometry(0.232, 0.015, 6, 18);
+const GEO_PEDESTAL = markShared(new THREE.CylinderGeometry(0.23, 0.27, 0.075, 18));
+const GEO_PEDESTAL_RIM = markShared(new THREE.TorusGeometry(0.232, 0.015, 6, 18));
 
 // Helper to add a mesh cleanly
 function part(parent, geo, mat, x = 0, y = 0, z = 0, opts = {}) {
@@ -49,7 +54,7 @@ function getShipHullGeo() {
   s.closePath();
   const geo = new THREE.ExtrudeGeometry(s, { depth: 0.095, bevelEnabled: false });
   geo.rotateX(Math.PI / 2); // maps shape +Y -> +Z (bow forward) and depth -> -Y
-  SHIP_HULL_GEO = geo;
+  SHIP_HULL_GEO = markShared(geo);
   return geo;
 }
 
